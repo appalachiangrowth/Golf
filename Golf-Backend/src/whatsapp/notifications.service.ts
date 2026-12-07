@@ -28,7 +28,8 @@ export class NotificationsService {
     return this.wa.isConfigured;
   }
 
-  private async send(to: string, kind: Parameters<AppConfigService['template']>[0], params: string[], text: string): Promise<boolean> {
+  private async send(to: string | null, kind: Parameters<AppConfigService['template']>[0], params: string[], text: string): Promise<boolean> {
+    if (!to) return false; // e.g. a walk-in guest with no WhatsApp number
     const template = this.config.template(kind);
     if (template) {
       const ok = await this.wa.sendTemplate(to, template, params);
@@ -69,7 +70,7 @@ export class NotificationsService {
   }
 
   /** Template params: {{1}} name, {{2}} plan, {{3}} expiry date */
-  membershipActivated(m: Membership & { user: { firstName: string; lastName: string; phone: string } }) {
+  membershipActivated(m: Membership & { user: { firstName: string; lastName: string; phone: string | null } }) {
     return this.send(
       m.user.phone,
       'MEMBERSHIP_ACTIVATED',

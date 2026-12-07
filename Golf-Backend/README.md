@@ -24,16 +24,19 @@ Then:
 cd Golf-Backend
 npm install
 cp .env.example .env            # Windows PowerShell: copy .env.example .env
-# edit .env → DATABASE_URL, BUSINESS_TIMEZONE (and WhatsApp values when you have them)
+# edit .env → DATABASE_URL, BUSINESS_TIMEZONE, JWT_SECRET, ADMIN_USERNAME/EMAIL/PASSWORD
+# (and the WhatsApp values when you have them)
 
-npx prisma migrate dev --name init   # creates all tables
-npx prisma db seed                   # adds Simulator Room #1/#2/#3 ($45/$65/$85) — safe to re-run
+npx prisma migrate dev --name init   # creates / updates all tables (applies every migration in prisma/migrations)
+npx prisma db seed                   # rooms #1/#2/#3 ($45/$65/$85) + the admin account from .env — safe to re-run
 npm run start:dev                    # http://localhost:4000/api
 ```
 
 Check that it's running: `http://localhost:4000/api/health` and `http://localhost:4000/api/rooms`.
 
 Then start the website (`../Golf`). Set `NEXT_PUBLIC_API_URL=http://localhost:4000/api` in `Golf/.env.local` and run `npm run dev`.
+
+Sign in at `http://localhost:3000/login` with `ADMIN_USERNAME` (or `ADMIN_EMAIL`) and `ADMIN_PASSWORD`, then choose **Sign in to Admin Panel**.
 
 If the WhatsApp token is empty, the API runs in **dev mode**: every outgoing WhatsApp message is printed to the console instead of being sent, and bookings still work normally.
 
@@ -55,7 +58,9 @@ Other commands: `npm test` (pricing unit tests), `npx prisma studio` (browse the
 | `WHATSAPP_VERIFY_TOKEN` | Any secret string. Enter the same value in the Meta webhook settings. |
 | `WHATSAPP_APP_SECRET` | Optional, but recommended in production. When set, every webhook call must carry a valid `X-Hub-Signature-256`. |
 | `WHATSAPP_TEMPLATE_*` | Optional names of approved message templates (see §6). |
-| `ADMIN_API_KEY` | Turns on `/api/admin/*` for staff. Send it in the `x-admin-key` header. |
+| `JWT_SECRET` | Long random string used to sign login tokens. Required in production. In development a temporary one is generated, which signs everyone out on restart. |
+| `JWT_EXPIRES_IN` | How long a sign-in lasts (default `7d`). |
+| `ADMIN_USERNAME` · `ADMIN_EMAIL` · `ADMIN_PASSWORD` | The first admin account. `npx prisma db seed` creates it, and re-running the seed resets its password to `ADMIN_PASSWORD`. |
 | `TRUST_PROXY` | Set to `true` behind Nginx or Cloudflare. |
 
 ---
@@ -77,14 +82,25 @@ Other commands: `npm test` (pricing unit tests), `npx prisma studio` (browse the
 | `GET/POST /webhooks/whatsapp` | Meta webhook (verification and incoming messages). |
 | `GET /health` | Database and WhatsApp status. |
 
-**Staff endpoints** (header `x-admin-key`):
+**Accounts** (`Authorization: Bearer <accessToken>`):
 
-- `GET /admin/bookings?date=`
-- `PATCH /admin/bookings/:code/cancel`
-- `GET /admin/lessons?lessonStatus=NEW`
-- `PATCH /admin/lessons/:id/status`
-- `GET /admin/memberships`
+| Method & path | Description |
+|---|---|
+| `POST /auth/register` | `{ firstName, lastName?, email, username?, phone?, password }`. Creates a customer account (`role: USER`). If the phone or email already belongs to a guest who booked without an account, that guest record is upgraded, so their past bookings stay linked. |
+| `POST /auth/login` | `{ identifier, password }`, where `identifier` is an email or a username. Returns `{ accessToken, user: { id, firstName, lastName, email, username, phone, role } }`. |
+| `GET /auth/me` | The signed-in profile and its current `role`. |
+
+**Admin Panel** (JWT required, and the user's role must be `ADMIN`; the role is re-read from the database on every request):
+
+- `GET /admin/overview`: today's bookings and revenue, the next 7 days, active members, new lesson requests, rooms online.
+- `GET /admin/bookings?date=&status=` · `POST /admin/bookings` (walk-in or staff booking; the phone is optional, and the hour in progress can still be booked) · `PATCH /admin/bookings/:code/cancel`
+- `GET /admin/rooms` · `PATCH /admin/rooms/:id { isActive }`: take a room offline or bring it back.
+- `GET /admin/memberships` · `POST /admin/memberships { name, phone, email }` · `PATCH /admin/memberships/:id/cancel`
+- `GET /admin/lessons?lessonStatus=` · `PATCH /admin/lessons/:id/status`
+- `GET /admin/users?role=&q=` · `POST /admin/users { firstName, lastName, username, email, phone, password, role }` · `PATCH /admin/users/:id/role { role?, password? }`. You can't remove your own admin access, and the last admin can't be demoted.
 - `POST /admin/reminders/run`
+
+Passwords are hashed with bcrypt (12 rounds). Login and registration are limited to 10 attempts per minute per IP.
 
 Errors use Nest's standard shape: `{ statusCode, message, error }`.
 
@@ -194,6 +210,7 @@ src/
   memberships/       activate / status / cancel / auto-expire
   lessons/           inquiries
   whatsapp/          Graph API client, notifications, webhook, bot, reminders cron
-  admin/             staff endpoints (x-admin-key)
+  auth/              register / login / me, JWT + AdminAuthGuard
+  admin/             Admin Panel API (overview, bookings, walk-ins, rooms, memberships, lessons, users)
   health/            GET /health
 ```

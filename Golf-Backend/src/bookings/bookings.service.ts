@@ -26,13 +26,16 @@ export interface CreateBookingInput {
   startHour: number;
   durationHours: number;
   clubRental?: boolean;
-  phone: string;
+  /** Required for web/WhatsApp; optional for staff walk-ins */
+  phone?: string;
   firstName?: string;
   lastName?: string;
   email?: string;
   source: BookingSource;
   /** Send the WhatsApp ticket (the bot sends its own, so it passes false). */
   notify?: boolean;
+  /** Staff walk-in: the hour already in progress may still be booked. */
+  allowCurrentHour?: boolean;
 }
 
 const INCLUDE = { room: true, user: true } as const;
@@ -81,9 +84,10 @@ export class BookingsService {
   }
 
   /** Status of a single start hour for a given duration. */
-  slotStatus(date: string, startHour: number, durationHours: number, booked: Set<number>): SlotStatus | 'conflict' {
+  slotStatus(date: string, startHour: number, durationHours: number, booked: Set<number>, allowCurrentHour = false): SlotStatus | 'conflict' {
     const now = nowInZone(this.config.timeZone);
-    if (date < now.dateKey || (date === now.dateKey && startHour <= now.hour)) return 'past';
+    const passed = allowCurrentHour ? startHour < now.hour : startHour <= now.hour;
+    if (date < now.dateKey || (date === now.dateKey && passed)) return 'past';
     if (booked.has(startHour)) return 'booked';
     if (startHour < OPEN_HOUR || startHour > LAST_START_HOUR || startHour + durationHours > CLOSE_HOUR) return 'closing';
     for (let h = startHour; h < startHour + durationHours; h++) if (booked.has(h)) return 'conflict';
@@ -178,7 +182,7 @@ export class BookingsService {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${room.id}:${input.date}`}))`;
 
         const booked = await this.bookedHours(room.id, input.date, tx);
-        const status = this.slotStatus(input.date, input.startHour, input.durationHours, booked);
+        const status = this.slotStatus(input.date, input.startHour, input.durationHours, booked, input.allowCurrentHour);
         if (status === 'booked' || status === 'conflict') {
           throw new ConflictException('That time was just taken. Please pick another slot.');
         }
@@ -187,9 +191,17 @@ export class BookingsService {
           throw new BadRequestException(`Bookings run ${formatHour(OPEN_HOUR)} – ${formatHour(CLOSE_HOUR)}. Please choose an earlier time or shorter duration.`);
         }
 
-        const existing = await this.users.findByPhone(input.phone, tx);
-        if (!existing && !firstName) throw new BadRequestException('Please add a name for the booking.');
-        const user = await this.users.upsertByPhone({ phone: input.phone, firstName, lastName, email: input.email }, tx);
+        let user;
+        if (input.phone) {
+          const existing = await this.users.findByPhone(input.phone, tx);
+          if (!existing && !firstName) throw new BadRequestException('Please add a name for the booking.');
+          user = await this.users.upsertByPhone({ phone: input.phone, firstName, lastName, email: input.email }, tx);
+        } else {
+          if (input.source !== 'WALK_IN') throw new BadRequestException('A WhatsApp number is required.');
+          if (!firstName) throw new BadRequestException('Please add a name for the booking.');
+          const emailTaken = input.email ? await tx.user.findUnique({ where: { email: input.email.toLowerCase() } }) : null;
+          user = await this.users.createGuest({ firstName, lastName, email: emailTaken ? undefined : input.email }, tx);
+        }
         const membership = await this.users.getActiveMembership(user.id, tx);
 
         const quote = this.pricing.quote({
@@ -339,10 +351,10 @@ export class BookingsService {
   /* Admin                                                               */
   /* ------------------------------------------------------------------ */
 
-  async listForDate(date: string) {
+  async listForDate(date: string, status?: 'CONFIRMED' | 'CANCELLED') {
     if (!isDateKey(date)) throw new BadRequestException('date must be YYYY-MM-DD');
     const rows = await this.prisma.booking.findMany({
-      where: { bookingDate: date },
+      where: { bookingDate: date, ...(status ? { status } : {}) },
       include: INCLUDE,
       orderBy: [{ room: { sortOrder: 'asc' } }, { startHour: 'asc' }],
     });

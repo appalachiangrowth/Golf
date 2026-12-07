@@ -24,10 +24,15 @@ export class UsersService {
    * values are supplied. The phone number is the identity that joins web
    * and WhatsApp activity.
    */
-  upsertByPhone(input: UpsertUserInput, db: Db = this.prisma): Promise<User> {
+  async upsertByPhone(input: UpsertUserInput, db: Db = this.prisma): Promise<User> {
     const firstName = input.firstName?.trim() || undefined;
     const lastName = input.lastName?.trim();
-    const email = input.email?.trim().toLowerCase() || undefined;
+    let email = input.email?.trim().toLowerCase() || undefined;
+    if (email) {
+      // emails are unique — never steal one that belongs to another account
+      const owner = await db.user.findUnique({ where: { email }, select: { phone: true } });
+      if (owner && owner.phone !== input.phone) email = undefined;
+    }
     return db.user.upsert({
       where: { phone: input.phone },
       create: {
@@ -40,6 +45,13 @@ export class UsersService {
         ...(firstName ? { firstName, lastName: lastName ?? '' } : {}),
         ...(email ? { email } : {}),
       },
+    });
+  }
+
+  /** Creates a guest with no phone (e.g. a walk-in who gave only a name). */
+  createGuest(input: { firstName: string; lastName?: string; email?: string }, db: Db = this.prisma): Promise<User> {
+    return db.user.create({
+      data: { firstName: input.firstName, lastName: input.lastName ?? '', email: input.email?.trim().toLowerCase() || null },
     });
   }
 

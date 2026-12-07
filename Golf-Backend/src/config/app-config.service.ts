@@ -36,8 +36,18 @@ export class AppConfigService {
     return Number(this.str('MAX_ADVANCE_DAYS', String(DEFAULT_MAX_ADVANCE_DAYS))) || DEFAULT_MAX_ADVANCE_DAYS;
   }
 
-  get adminApiKey(): string {
-    return this.str('ADMIN_API_KEY');
+  /** Secret used to sign login tokens (JWT). */
+  get jwtSecret(): string {
+    return this.str('JWT_SECRET');
+  }
+
+  /** Token lifetime, e.g. 7d, 12h */
+  get jwtExpiresIn(): string {
+    return this.str('JWT_EXPIRES_IN', '7d');
+  }
+
+  get isProduction(): boolean {
+    return this.str('NODE_ENV') === 'production';
   }
 
   get trustProxy(): boolean {

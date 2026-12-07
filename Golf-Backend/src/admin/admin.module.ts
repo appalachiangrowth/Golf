@@ -3,12 +3,12 @@ import { BookingsModule } from '../bookings/bookings.module';
 import { LessonsModule } from '../lessons/lessons.module';
 import { MembershipsModule } from '../memberships/memberships.module';
 import { WhatsappModule } from '../whatsapp/whatsapp.module';
+import { AdminUsersService } from './admin-users.service';
 import { AdminController } from './admin.controller';
-import { AdminGuard } from './admin.guard';
 
 @Module({
   imports: [BookingsModule, LessonsModule, MembershipsModule, WhatsappModule],
   controllers: [AdminController],
-  providers: [AdminGuard],
+  providers: [AdminUsersService],
 })
 export class AdminModule {}

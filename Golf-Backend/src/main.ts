@@ -21,7 +21,7 @@ async function bootstrap() {
       return cb(new Error(`Origin ${origin} not allowed by CORS`), false);
     },
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'x-admin-key'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600,
   });
   app.useGlobalPipes(

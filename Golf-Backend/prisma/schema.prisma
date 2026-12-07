@@ -16,6 +16,11 @@ datasource db {
 /* Enums                                                               */
 /* ------------------------------------------------------------------ */
 
+enum Role {
+  USER
+  ADMIN
+}
+
 enum BookingStatus {
   CONFIRMED
   CANCELLED
@@ -24,6 +29,7 @@ enum BookingStatus {
 enum BookingSource {
   WEB
   WHATSAPP
+  WALK_IN
 }
 
 enum MembershipStatus {
@@ -56,18 +62,24 @@ enum WhatsappStep {
 /* ------------------------------------------------------------------ */
 
 model User {
-  id          String       @id @default(uuid()) @db.Uuid
-  firstName   String
-  lastName    String       @default("")
+  id           String       @id @default(uuid()) @db.Uuid
+  firstName    String
+  lastName     String       @default("")
+  /// Lowercase login name (optional — guests who only book have none)
+  username     String?      @unique
+  /// Lowercase email
+  email        String?      @unique
   /// E.164 WhatsApp number, e.g. +15551234567
-  phone       String       @unique
-  email       String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  bookings    Booking[]
-  memberships Membership[]
+  phone        String?      @unique
+  /// bcrypt hash — null for guests who booked without an account
+  passwordHash String?
+  role         Role         @default(USER)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  bookings     Booking[]
+  memberships  Membership[]
 
-  @@index([email])
+  @@index([role])
 }
 
 model Room {

@@ -3,6 +3,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
+import { AuthModule } from './auth/auth.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { AppConfigModule } from './config/config.module';
 import { HealthController } from './health/health.controller';
@@ -24,6 +25,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     PrismaModule,
     PricingModule,
     UsersModule,
+    AuthModule,
     RoomsModule,
     WhatsappCoreModule,
     BookingsModule,

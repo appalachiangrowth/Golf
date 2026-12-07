@@ -21,6 +21,7 @@ export class MembershipsService {
    * active membership it is returned unchanged (no double charge).
    */
   async activate(input: { phone: string; email?: string; firstName: string; lastName: string }) {
+    if (!input.phone) throw new BadRequestException('A WhatsApp number is required.');
     if (!input.firstName) throw new BadRequestException('Please add the member name.');
     const user = await this.users.upsertByPhone(input);
     const existing = await this.users.getActiveMembership(user.id);
@@ -56,6 +57,14 @@ export class MembershipsService {
       data: { status: 'CANCELLED' },
       include: { user: true },
     });
+    return this.serialize(updated);
+  }
+
+  /** Staff cancellation by membership id. */
+  async cancelById(id: string) {
+    const m = await this.prisma.membership.findUnique({ where: { id } });
+    if (!m) throw new NotFoundException('Membership not found');
+    const updated = await this.prisma.membership.update({ where: { id }, data: { status: 'CANCELLED' }, include: { user: true } });
     return this.serialize(updated);
   }
 
