@@ -1,8 +1,8 @@
-# Lucky Shot
+# Salem Golf Zone
 
-An interactive, 3D marketing + booking site for Lucky Shot indoor golf simulators.
+An interactive, 3D marketing + booking site for Salem Golf Zone indoor golf simulators.
 Built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS v4**, **Framer Motion** and **Three.js / React Three Fiber**.
-Bookings, memberships and lesson requests are stored in PostgreSQL by the **Lucky Shot API**
+Bookings, memberships and lesson requests are stored in PostgreSQL by the **Salem Golf Zone API**
 (NestJS, in `../Golf-Backend`). That same API also runs the WhatsApp booking assistant.
 
 ## Quick start
@@ -36,11 +36,26 @@ npm start          # next start on :3000
 
 `../Golf-Backend/ecosystem.config.js` starts both the API and this site under PM2.
 
+## Live content (CMS)
+
+All copy, prices, rooms, opening hours, FAQ and policies come from the API.
+- `src/app/layout.tsx` fetches `GET /api/content` on every request (`services/content.ts`) and passes it to `SiteProvider`.
+- Components read the values with `useSite()`.
+- If the API can't be reached, the built-in defaults in `src/data/siteDefaults.ts` are shown, so the site never breaks.
+- Optional: on a VPS, set `INTERNAL_API_URL=http://127.0.0.1:4000/api` so this server-side fetch skips the public internet.
+
 ## Accounts & Admin Panel
 
 - `/login`: sign in with an **email or username** and a password, or create a customer account.
   - Customers go straight back to the site.
   - **Admin** accounts get two choices: **Sign in to Admin Panel** or **Continue as User**. If they continue as a user, an "Admin" pill stays in the navbar.
+- The Admin Panel has a collapsible left sidebar with these sections:
+  - **Dashboard**
+  - **Bookings**: all bookings and walk-ins
+  - **Simulator Rooms & Pricing**: add, edit or disable rooms; standard and peak rates; capacity; booking length; amenities; photos; club fee; band hours
+  - **Website Content**: hero, about and highlights, games, membership, lessons, contact and hours, FAQ and policies, brand and SEO
+  - **Memberships and Lesson Inquiries**
+  - **WhatsApp & Settings and Users & Roles**
 - `/admin` is staff-only. Visitors who are signed out, or signed in as customers, are sent to `/login`. The API checks the role again on every request. The panel has six tabs:
   - **Bookings**: by day, with cancel
   - **Walk-in**: front-desk and phone bookings
@@ -68,7 +83,7 @@ npm start          # next start on :3000
 | Route | What's on it |
 | --- | --- |
 | `/` | "Elevate Your Game, Shape Your Swing" 3D hero, Game On / Master Your Swing / Become A Member cards, Simulator Room switcher, "Swing into Precision, Play with Passion" section (600+ Happy clients, 250+ Five Star Reviews) |
-| `/lessons/` | Lucky Shot Game Analysis, lesson prices (Lessons, Private Packages, Group Lessons, Club-Fittings), 3D swing visual, lesson request form (sent to the API) |
+| `/lessons/` | Salem Golf Zone Game Analysis, lesson prices (Lessons, Private Packages, Group Lessons, Club-Fittings), 3D swing visual, lesson request form (sent to the API) |
 | `/games/` | "Book Your Slot, Improve Your Game", Simulator Room #1 / #2 / #3 cards, playable Closest to Pin mini game |
 | `/memberships/` | $500 Joining Fee one-year membership, Hourly Membership Discount, guest and peak-time benefits, activation modal |
 

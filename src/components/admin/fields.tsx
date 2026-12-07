@@ -1,0 +1,470 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash, Upload } from "@/components/ui/Icons";
+import { cn } from "@/lib/format";
+import { isVideo, mediaUrl } from "@/services/content";
+import { errorMessage } from "@/services/loungeStorage";
+import { adminApi } from "@/services/adminApi";
+import type { ContentKey, SiteContentData } from "@/data/siteDefaults";
+import { useAdmin } from "./AdminShell";
+
+/* ------------------------------------------------------------------ */
+/* Loading / saving CMS sections                                       */
+/* ------------------------------------------------------------------ */
+
+type Sections<K extends ContentKey> = { [P in K]: SiteContentData[P] };
+
+/**
+ * Loads one or more content sections, tracks unsaved edits and saves them
+ * (validated server-side). The public site picks changes up on its next page load.
+ */
+export function useContentSections<K extends ContentKey>(keys: K[]) {
+  const { toast } = useAdmin();
+  const router = useRouter();
+  const keyStr = keys.join(",");
+  const [data, setData] = useState<Sections<K> | null>(null);
+  const [saved, setSaved] = useState<Sections<K> | null>(null);
+  const [defaults, setDefaults] = useState<Sections<K> | null>(null);
+  const [updatedAt, setUpdatedAt] = useState<Partial<Record<K, string>>>({});
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const pick = useCallback(
+    (src: SiteContentData) => Object.fromEntries(keyStr.split(",").map((k) => [k, structuredClone(src[k as K])])) as Sections<K>,
+    [keyStr],
+  );
+
+  useEffect(() => {
+    adminApi
+      .content()
+      .then((res) => {
+        setData(pick(res.content));
+        setSaved(pick(res.content));
+        setDefaults(pick(res.defaults));
+        setUpdatedAt(res.updatedAt as Partial<Record<K, string>>);
+      })
+      .catch((err) => setLoadError(errorMessage(err)));
+  }, [pick]);
+
+  const dirtyKeys = useMemo(
+    () => (data && saved ? (keyStr.split(",") as K[]).filter((k) => JSON.stringify(data[k]) !== JSON.stringify(saved[k])) : []),
+    [data, saved, keyStr],
+  );
+
+  // warn before leaving with unsaved edits
+  useEffect(() => {
+    if (!dirtyKeys.length) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirtyKeys.length]);
+
+  function set<P extends K>(key: P, value: SiteContentData[P]) {
+    setData((d) => (d ? { ...d, [key]: value } : d));
+    setError(null);
+  }
+
+  function patch<P extends K>(key: P, partial: Partial<SiteContentData[P]>) {
+    setData((d) => (d ? { ...d, [key]: { ...d[key], ...partial } } : d));
+    setError(null);
+  }
+
+  async function save(validate?: () => string | null) {
+    if (!data || saving) return;
+    const problem = validate?.();
+    if (problem) {
+      setError(problem);
+      toast(problem, "error");
+      return;
+    }
+    setSaving(true);
+    setError(null);
+    try {
+      const next = { ...data };
+      for (const k of dirtyKeys) {
+        const res = await adminApi.saveContent(k, data[k]);
+        next[k] = res.data as Sections<K>[K];
+        setUpdatedAt((u) => ({ ...u, [k]: res.updatedAt }));
+      }
+      setData(next);
+      setSaved(structuredClone(next));
+      toast("Saved successfully — the website is updated.");
+      router.refresh(); // refresh live content used across the app
+    } catch (err) {
+      const msg = errorMessage(err);
+      setError(msg);
+      toast(msg, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function discard() {
+    if (saved) setData(structuredClone(saved));
+    setError(null);
+  }
+
+  function loadDefaults() {
+    if (defaults) setData((d) => (d ? { ...d, ...structuredClone(defaults) } : d));
+  }
+
+  return { data, set, patch, save, discard, loadDefaults, dirty: dirtyKeys.length > 0, saving, error, loadError, updatedAt };
+}
+
+/* ------------------------------------------------------------------ */
+/* Layout pieces                                                       */
+/* ------------------------------------------------------------------ */
+
+export function PageIntro({ title, text, children }: { title: string; text?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-2xl">
+        <h2 className="display text-[34px] leading-tight text-ink">{title}</h2>
+        {text && <p className="mt-2 text-[14.5px] leading-relaxed text-body">{text}</p>}
+      </div>
+      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+    </div>
+  );
+}
+
+export function Card({ title, text, children, className, aside }: { title?: string; text?: string; children: React.ReactNode; className?: string; aside?: React.ReactNode }) {
+  return (
+    <section className={cn("rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgb(15_61_46/0.04)] sm:p-7", className)}>
+      {(title || aside) && (
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            {title && <h3 className="text-[16px] font-semibold text-ink">{title}</h3>}
+            {text && <p className="mt-1 text-[13.5px] text-mute">{text}</p>}
+          </div>
+          {aside}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+}
+
+export function Field({ label, hint, children, className, count }: { label: string; hint?: React.ReactNode; children: React.ReactNode; className?: string; count?: [number, number] }) {
+  return (
+    <label className={cn("block", className)}>
+      <span className="mb-1.5 flex items-baseline justify-between gap-3">
+        <span className="text-[12.5px] font-medium text-ink">{label}</span>
+        {count && <span className={cn("text-[11px] tabular-nums", count[0] > count[1] ? "text-red-600" : "text-mute")}>{count[0]}/{count[1]}</span>}
+      </span>
+      {children}
+      {hint && <span className="mt-1.5 block text-[12px] leading-snug text-mute">{hint}</span>}
+    </label>
+  );
+}
+
+export function TextInput({ label, value, onChange, max = 200, hint, placeholder, className, type = "text" }: {
+  label: string; value: string; onChange: (v: string) => void; max?: number; hint?: React.ReactNode; placeholder?: string; className?: string; type?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} className={className} count={max <= 120 ? [value.length, max] : undefined}>
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={max} className="field" />
+    </Field>
+  );
+}
+
+export function TextArea({ label, value, onChange, max = 1200, hint, rows = 4, className }: {
+  label: string; value: string; onChange: (v: string) => void; max?: number; hint?: React.ReactNode; rows?: number; className?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} className={className} count={[value.length, max]}>
+      <textarea value={value} onChange={(e) => onChange(e.target.value)} rows={rows} maxLength={max} className="field resize-y leading-relaxed" />
+    </Field>
+  );
+}
+
+export function NumberInput({ label, value, onChange, min = 0, max = 100000, prefix, suffix, hint, className }: {
+  label: string; value: number | null; onChange: (v: number | null) => void; min?: number; max?: number; prefix?: string; suffix?: string; hint?: React.ReactNode; className?: string;
+}) {
+  return (
+    <Field label={label} hint={hint} className={className}>
+      <span className="relative block">
+        {prefix && <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-mute">{prefix}</span>}
+        <input
+          type="number"
+          inputMode="numeric"
+          min={min}
+          max={max}
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value === "" ? null : Math.round(Number(e.target.value)))}
+          className={cn("field tabular-nums", prefix && "!pl-8", suffix && "!pr-14")}
+        />
+        {suffix && <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-xs text-mute">{suffix}</span>}
+      </span>
+    </Field>
+  );
+}
+
+export function Toggle({ checked, onChange, label, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: string; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cn("relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50", checked ? "bg-forest" : "bg-[#D6D9D4]")}
+    >
+      <span className={cn("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", checked ? "left-[22px]" : "left-0.5")} />
+    </button>
+  );
+}
+
+export const HOUR_OPTIONS = Array.from({ length: 25 }, (_, h) => h);
+export function hourText(h: number) {
+  if (h === 0) return "12:00 AM";
+  if (h === 24) return "12:00 AM (midnight)";
+  if (h === 12) return "12:00 PM";
+  return h < 12 ? `${h}:00 AM` : `${h - 12}:00 PM`;
+}
+
+export function HourSelect({ value, onChange, min = 0, max = 24, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; label: string }) {
+  return (
+    <select aria-label={label} value={value} onChange={(e) => onChange(Number(e.target.value))} className="field !py-2 text-sm">
+      {HOUR_OPTIONS.filter((h) => h >= min && h <= max).map((h) => (
+        <option key={h} value={h}>
+          {hourText(h)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Lists                                                               */
+/* ------------------------------------------------------------------ */
+
+function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {
+  const j = i + dir;
+  if (j < 0 || j >= arr.length) return arr;
+  const next = [...arr];
+  [next[i], next[j]] = [next[j], next[i]];
+  return next;
+}
+
+function RowTools({ i, n, onMove, onRemove, removeLabel }: { i: number; n: number; onMove: (dir: -1 | 1) => void; onRemove: () => void; removeLabel: string }) {
+  return (
+    <span className="flex shrink-0 items-center gap-0.5">
+      <button type="button" onClick={() => onMove(-1)} disabled={i === 0} className="grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-mist hover:text-ink disabled:opacity-30" aria-label="Move up">
+        <ArrowUp className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={() => onMove(1)} disabled={i === n - 1} className="grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-mist hover:text-ink disabled:opacity-30" aria-label="Move down">
+        <ArrowDown className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={onRemove} className="grid h-8 w-8 place-items-center rounded-lg text-mute hover:bg-red-50 hover:text-red-700" aria-label={removeLabel}>
+        <Trash className="h-4 w-4" />
+      </button>
+    </span>
+  );
+}
+
+export function AddButton({ onClick, children, disabled }: { onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="inline-flex items-center gap-1.5 rounded-full border border-dashed border-forest/30 px-4 py-2 text-[13px] font-medium text-forest transition hover:border-forest hover:bg-forest/5 disabled:cursor-not-allowed disabled:opacity-40"
+    >
+      <Plus className="h-4 w-4" /> {children}
+    </button>
+  );
+}
+
+/** Editable list of short strings with add / remove / reorder. */
+export function StringList({ label, items, onChange, max = 10, maxLength = 200, placeholder, hint, addLabel = "Add item" }: {
+  label: string; items: string[]; onChange: (v: string[]) => void; max?: number; maxLength?: number; placeholder?: string; hint?: React.ReactNode; addLabel?: string;
+}) {
+  return (
+    <div>
+      <p className="mb-1.5 text-[12.5px] font-medium text-ink">{label}</p>
+      <div className="space-y-2">
+        {items.map((v, i) => (
+          <div key={i} className="flex items-center gap-2">
+            <input
+              value={v}
+              maxLength={maxLength}
+              placeholder={placeholder}
+              onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))}
+              className="field !py-2.5"
+              aria-label={`${label} ${i + 1}`}
+            />
+            <RowTools i={i} n={items.length} onMove={(d) => onChange(move(items, i, d))} onRemove={() => onChange(items.filter((_, j) => j !== i))} removeLabel={`Remove ${label} ${i + 1}`} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <AddButton onClick={() => onChange([...items, ""])} disabled={items.length >= max}>
+          {addLabel}
+        </AddButton>
+        {hint && <span className="text-[12px] text-mute">{hint}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Repeating group of fields (cards, FAQs, packages…) with add / remove / reorder. */
+export function Repeater<T>({ items, onChange, render, blank, max = 20, addLabel, itemLabel }: {
+  items: T[];
+  onChange: (v: T[]) => void;
+  render: (item: T, update: (patch: Partial<T>) => void, i: number) => React.ReactNode;
+  blank: () => T;
+  max?: number;
+  addLabel: string;
+  itemLabel: (item: T, i: number) => string;
+}) {
+  return (
+    <div className="space-y-3">
+      {items.map((item, i) => (
+        <div key={i} className="rounded-xl border border-line bg-[#FBFBF9] p-4 sm:p-5">
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="truncate text-[12.5px] font-semibold text-ink">
+              <span className="mr-2 text-mute tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+              {itemLabel(item, i)}
+            </p>
+            <RowTools i={i} n={items.length} onMove={(d) => onChange(move(items, i, d))} onRemove={() => onChange(items.filter((_, j) => j !== i))} removeLabel={`Remove ${itemLabel(item, i)}`} />
+          </div>
+          {render(item, (p) => onChange(items.map((x, j) => (j === i ? { ...x, ...p } : x))), i)}
+        </div>
+      ))}
+      <AddButton onClick={() => onChange([...items, blank()])} disabled={items.length >= max}>
+        {addLabel}
+      </AddButton>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Media                                                               */
+/* ------------------------------------------------------------------ */
+
+/** Image/video picker: paste a URL or upload a file (stored by the API under /uploads). */
+export function MediaField({ label, value, onChange, accept = "image/*", hint }: {
+  label: string; value: string; onChange: (v: string) => void; accept?: string; hint?: React.ReactNode;
+}) {
+  const { toast } = useAdmin();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const src = mediaUrl(value);
+
+  async function upload(file: File) {
+    setBusy(true);
+    try {
+      const res = await adminApi.upload(file);
+      onChange(res.url);
+      toast(`${res.type === "video" ? "Video" : "Image"} uploaded — remember to save.`, "info");
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  return (
+    <div>
+      <p className="mb-1.5 text-[12.5px] font-medium text-ink">{label}</p>
+      <div className="flex flex-col gap-4 sm:flex-row">
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-line bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)] sm:w-56">
+          {src &&
+            (isVideo(src) ? (
+              <video src={src} className="h-full w-full object-cover" muted autoPlay loop playsInline />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={src} alt="" className="h-full w-full object-cover" />
+            ))}
+          {!src && <span className="absolute inset-0 grid place-items-center text-[11px] tracking-[0.18em] text-white/60 uppercase">Default</span>}
+        </div>
+        <div className="flex-1 space-y-3">
+          <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://… or upload a file" className="field" aria-label={`${label} URL`} />
+          <div className="flex flex-wrap items-center gap-2">
+            <input ref={input} type="file" accept={accept} className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              disabled={busy}
+              className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-2 text-[13px] font-medium text-white transition hover:bg-forest-soft disabled:opacity-50"
+            >
+              <Upload className="h-4 w-4" /> {busy ? "Uploading…" : "Upload file"}
+            </button>
+            {value && (
+              <button type="button" onClick={() => onChange("")} className="rounded-full px-3 py-2 text-[13px] text-mute hover:text-ink">
+                Use default
+              </button>
+            )}
+          </div>
+          {hint && <p className="text-[12px] text-mute">{hint}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Save bar                                                            */
+/* ------------------------------------------------------------------ */
+
+export function SaveBar({ dirty, saving, onSave, onDiscard, onDefaults, error, updatedAt }: {
+  dirty: boolean; saving: boolean; onSave: () => void; onDiscard: () => void; onDefaults?: () => void; error?: string | null; updatedAt?: string;
+}) {
+  return (
+    <div className={cn("z-20 mt-8", dirty && "sticky bottom-4")}>
+      <div
+        className={cn(
+          "flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 shadow-[0_18px_40px_-20px_rgb(15_61_46/0.45)] backdrop-blur-md transition-colors",
+          dirty ? "border-gold/50 bg-[#FFFDF7]/95" : "border-line bg-white/90",
+        )}
+      >
+        <p className="text-[13px] text-body">
+          {error ? (
+            <span className="text-red-700">{error}</span>
+          ) : dirty ? (
+            <span className="font-medium text-ink">You have unsaved changes</span>
+          ) : updatedAt ? (
+            `Last saved ${new Date(updatedAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}`
+          ) : (
+            "Showing the default content"
+          )}
+        </p>
+        <div className="flex items-center gap-2">
+          {onDefaults && (
+            <button type="button" onClick={onDefaults} className="rounded-full px-3 py-2 text-[13px] text-mute hover:text-ink">
+              Load defaults
+            </button>
+          )}
+          <button type="button" onClick={onDiscard} disabled={!dirty || saving} className="rounded-full px-4 py-2 text-[13px] text-body hover:bg-mist disabled:opacity-40">
+            Discard
+          </button>
+          <button
+            type="button"
+            onClick={onSave}
+            disabled={!dirty || saving}
+            className="rounded-full bg-forest px-5 py-2 text-[13.5px] font-medium text-white transition hover:bg-forest-soft disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            {saving ? "Saving…" : "Save changes"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function Loading({ error }: { error?: string | null }) {
+  return error ? (
+    <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+  ) : (
+    <div className="space-y-4">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-40 animate-pulse rounded-2xl border border-line bg-white" />
+      ))}
+    </div>
+  );
+}

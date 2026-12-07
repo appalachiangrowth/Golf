@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { Check } from "@/components/ui/Icons";
-import { BRAND, PLANS } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { useLounge } from "@/context/LoungeContext";
 import { PHONE_HINT, activateMembership, errorMessage, normalizePhone, saveSession } from "@/services/loungeStorage";
 import { currency } from "@/lib/format";
@@ -44,7 +44,9 @@ export default function ActivateMembershipModal({ planId, onClose }: Props) {
     }
   }, [planId]);
 
-  const plan = PLANS.find((p) => p.id === planId);
+  const { plan: sitePlan, content } = useSite();
+  const BRAND = content.brand;
+  const plan = planId === sitePlan.id ? sitePlan : undefined;
   if (!plan) return <Modal open={false} onClose={onClose}>{null}</Modal>;
 
   async function activate() {
@@ -76,7 +78,7 @@ export default function ActivateMembershipModal({ planId, onClose }: Props) {
   ];
 
   return (
-    <Modal open={!!planId} onClose={onClose} title={done ? "Welcome to the Lucky Shot club" : "Become A Member"}>
+    <Modal open={!!planId} onClose={onClose} title={done ? `Welcome to the ${BRAND.name} club` : "Become A Member"}>
       {done ? (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="text-center">
           <MembershipCard plan={plan} active memberName={name.trim()} />

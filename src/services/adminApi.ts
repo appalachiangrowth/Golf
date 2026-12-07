@@ -1,5 +1,6 @@
 /** Admin Panel API client — every call carries the signed-in admin's token. */
 import { authRequest, type Role } from "@/services/auth";
+import type { ContentKey, SiteContentData } from "@/data/siteDefaults";
 
 export interface AdminOverview {
   today: string;
@@ -42,11 +43,36 @@ export interface AdminRoom {
   slug: string;
   name: string;
   shortName: string;
+  description: string;
+  imageUrl: string | null;
   hourlyRate: number;
+  peakRate: number | null;
   minPlayers: number;
   maxPlayers: number;
+  capacity: string;
   features: string[];
+  minDurationHours: number;
+  maxDurationHours: number;
   isActive: boolean;
+  sortOrder: number;
+  confirmedBookings?: number;
+}
+
+export type RoomInput = Partial<Omit<AdminRoom, "id" | "shortName" | "capacity" | "confirmedBookings">>;
+
+export interface AdminSystem {
+  whatsapp: {
+    configured: boolean;
+    phoneNumberId: string | null;
+    apiVersion: string;
+    verifyTokenSet: boolean;
+    signatureCheck: boolean;
+    webhookPath: string;
+    templates: Record<string, string | null>;
+  };
+  timeZone: string;
+  maxAdvanceDays: number;
+  frontendUrl: string;
 }
 
 export interface AdminMembership {
@@ -117,6 +143,25 @@ export const adminApi = {
 
   rooms: () => authRequest<AdminRoom[]>("/admin/rooms"),
   setRoomActive: (id: string, isActive: boolean) => authRequest<AdminRoom>(`/admin/rooms/${id}`, { method: "PATCH", json: { isActive } }),
+  createRoom: (input: RoomInput) => authRequest<AdminRoom>("/admin/rooms", { method: "POST", json: input }),
+  updateRoom: (id: string, input: RoomInput) => authRequest<AdminRoom>(`/admin/rooms/${id}`, { method: "PATCH", json: input }),
+
+  content: () =>
+    authRequest<{ content: SiteContentData; defaults: SiteContentData; updatedAt: Partial<Record<ContentKey, string>> }>("/admin/content"),
+  saveContent: <K extends ContentKey>(key: K, data: SiteContentData[K]) =>
+    authRequest<{ key: K; data: SiteContentData[K]; updatedAt: string }>(`/admin/content/${key}`, { method: "PUT", json: data }),
+  resetContent: <K extends ContentKey>(key: K) =>
+    authRequest<{ key: K; data: SiteContentData[K] }>(`/admin/content/${key}/reset`, { method: "POST" }),
+
+  upload: (file: File) => {
+    const body = new FormData();
+    body.append("file", file);
+    return authRequest<{ url: string; type: "image" | "video"; size: number }>("/admin/uploads", { method: "POST", body });
+  },
+
+  system: () => authRequest<AdminSystem>("/admin/system"),
+  testWhatsapp: (phone: string) => authRequest<{ sent: boolean }>("/admin/whatsapp/test", { method: "POST", json: { phone } }),
+  runReminders: () => authRequest<{ sent: number }>("/admin/reminders/run", { method: "POST" }),
 
   memberships: (status?: string) => authRequest<AdminMembership[]>(`/admin/memberships${qs({ membershipStatus: status })}`),
   activateMembership: (input: { name: string; phone: string; email: string }) =>

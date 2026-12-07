@@ -83,7 +83,7 @@ function CreateUserModal({ open, onClose, onCreated }: { open: boolean; onClose:
           <FormField label="First name"><input value={firstName} onChange={(e) => setFirstName(e.target.value)} className="field" placeholder="ex. Ayesha" /></FormField>
           <FormField label="Last name"><input value={lastName} onChange={(e) => setLastName(e.target.value)} className="field" placeholder="ex. Malik" /></FormField>
           <FormField label="Username"><input value={username} onChange={(e) => setUsername(e.target.value)} autoCapitalize="none" className="field" placeholder="ex. ayesha" /></FormField>
-          <FormField label="Email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" placeholder="ex. ayesha@luckyshot.com" /></FormField>
+          <FormField label="Email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="field" placeholder="ex. ayesha@salemgolfzone.com" /></FormField>
           <FormField label="WhatsApp (optional)"><input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="field" placeholder="+1 555 123 4567" /></FormField>
           <FormField label="Temporary password"><input type="text" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className="field" placeholder="8+ characters" /></FormField>
         </div>

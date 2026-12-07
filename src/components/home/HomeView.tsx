@@ -6,6 +6,7 @@ import AmbientGolfBalls from "./AmbientGolfBalls";
 import FeatureStrip from "./FeatureStrip";
 import ExperienceSection from "./ExperienceSection";
 import BayShowcase from "./BayShowcase";
+import VisitSection from "./VisitSection";
 
 export default function HomeView() {
   const { openBooking } = useLounge();
@@ -17,6 +18,7 @@ export default function HomeView() {
       <FeatureStrip />
       <BayShowcase onBook={(room) => openBooking(room)} />
       <ExperienceSection />
+      <VisitSection />
     </>
   );
 }

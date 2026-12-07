@@ -1,4 +1,5 @@
-export type BayId = "bay-1" | "bay-2" | "bay-3";
+/** Website id for a simulator room: "bay-1" for API slug "room-1", otherwise the slug itself */
+export type BayId = string;
 export type PlanId = "member";
 export type BillingCycle = "monthly" | "annual";
 export type ClubId = "driver" | "7-iron" | "pw";
@@ -7,15 +8,23 @@ export type RateBand = "offPeak" | "standard" | "peak";
 
 export interface Bay {
   id: BayId;
+  /** API slug, e.g. room-1 */
+  slug: string;
   shortName: string;
   name: string;
-  bookingLabel: string;
-  tagline: string;
+  description: string;
+  /** uploaded / linked photo, if any */
+  imageUrl: string | null;
+  /** standard price per hour */
   hourlyRate: number;
+  /** price per hour from the peak start hour (null = same as hourlyRate) */
+  peakRate: number | null;
   capacity: string;
+  minPlayers: number;
+  maxPlayers: number;
   features: string[];
-  accent: string;
-  course: string;
+  minDuration: number;
+  maxDuration: number;
 }
 
 export interface Booking {
@@ -37,7 +46,7 @@ export interface Booking {
   /** E.164 WhatsApp number the booking belongs to */
   phone?: string;
   status?: "CONFIRMED" | "CANCELLED";
-  source?: "WEB" | "WHATSAPP";
+  source?: "WEB" | "WHATSAPP" | "WALK_IN";
   /** cancelled < 3 hours before start (1-hour charge may apply) */
   lateCancellation?: boolean;
 }

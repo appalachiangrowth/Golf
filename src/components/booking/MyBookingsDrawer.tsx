@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import { Trash, WhatsApp, X } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
-import { BAYS, BRAND, LESSON_PACKAGES, PLANS } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import {
   PHONE_HINT,
   cancelBooking,
@@ -30,7 +30,10 @@ export default function MyBookingsDrawer() {
   const [lookup, setLookup] = useState("");
   const [lookupError, setLookupError] = useState<string | null>(null);
   const phone = session?.phone;
-  const whatsappUrl = whatsappBookingUrl();
+  const { bays: BAYS, content, plan: sitePlan } = useSite();
+  const BRAND = content.brand;
+  const LESSON_PACKAGES = content.lessons.packages;
+  const whatsappUrl = whatsappBookingUrl(content.contact.whatsappNumber);
 
   useEffect(() => {
     if (drawerOpen) {
@@ -80,7 +83,7 @@ export default function MyBookingsDrawer() {
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen, closeDrawer]);
 
-  const plan = membership ? PLANS.find((p) => p.id === membership.planId) : undefined;
+  const plan = membership ? sitePlan : undefined;
 
   return (
     <AnimatePresence>

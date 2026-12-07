@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   // Runs as a full Next.js server (`next start`), e.g. under PM2 next to the
-  // Lucky Shot API. Booking data comes from NEXT_PUBLIC_API_URL.
+  // Salem Golf Zone API. Booking data comes from NEXT_PUBLIC_API_URL.
   // Keep clean /lessons/ style URLs
   trailingSlash: true,
   images: {

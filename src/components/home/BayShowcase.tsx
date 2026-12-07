@@ -6,7 +6,7 @@ import { useState } from "react";
 import Reveal from "@/components/ui/Reveal";
 import Photo from "@/components/ui/Photo";
 import { ArrowRight, Check, Sofa, Users } from "@/components/ui/Icons";
-import { BAYS, GAMES_COPY } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { PHOTOS, type PhotoDef } from "@/data/media";
 import { cn, currency } from "@/lib/format";
 import type { BayId } from "@/types/lounge";
@@ -14,30 +14,33 @@ import type { BayId } from "@/types/lounge";
 const ease = [0.22, 1, 0.36, 1] as const;
 
 /** Clearly-indoor, high-resolution simulator shots for this section (free under the Unsplash License). */
-const SHOWCASE_PHOTOS: Record<BayId, PhotoDef> = {
+const SHOWCASE_PHOTOS: PhotoDef[] = [
   // unsplash.com/photos/d9GBX1a9dQ4: indoor golf room with a course on the big screen
-  "bay-1": { ...PHOTOS.homeHero, position: "72% center" },
+  { ...PHOTOS.homeHero, position: "72% center" },
   // unsplash.com/photos/ALIMs7YpmkI: golfer practising a swing indoors on a mat
-  "bay-2": { id: "photo-1762951359246-04032fbbbf55", alt: "Golfer practising indoors on a hitting mat", position: "68% center" },
+  { id: "photo-1762951359246-04032fbbbf55", alt: "Golfer practising indoors on a hitting mat", position: "68% center" },
   // unsplash.com/photos/V04Gm2rxfEw: indoor chipping setup with a launch monitor beside the mat
-  "bay-3": { id: "photo-1763114696334-6efac2769d6b", alt: "Indoor practice mat with a launch monitor beside the ball", position: "65% center" },
-};
+  { id: "photo-1763114696334-6efac2769d6b", alt: "Indoor practice mat with a launch monitor beside the ball", position: "65% center" },
+];
 
-// Lucky Shot's own wording (policy text kept verbatim)
-const TERMS = [GAMES_COPY.extraTime, GAMES_COPY.clubRental, GAMES_COPY.cancellation.replace(/^\*+/, "")];
 
 /** Home: full-bleed indoor simulator backdrop with frosted glassmorphism room selector. */
 export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void }) {
   const reduce = useReducedMotion();
-  const [activeId, setActiveId] = useState<BayId>(BAYS[0].id);
+  const { bays: BAYS, content, clubRentalText } = useSite();
+  // venue wording, edited in Admin → Games & Booking / FAQ & Policies
+  const TERMS = [content.games.extraTime, clubRentalText, content.policies.cancellation, ...content.policies.additional].filter(Boolean);
+  const [activeId, setActiveId] = useState<BayId>(BAYS[0]?.id ?? "");
   const activeIndex = Math.max(0, BAYS.findIndex((b) => b.id === activeId));
   const room = BAYS[activeIndex];
-  const highlights = room.features.filter((f) => f !== GAMES_COPY.extraTime);
+  if (!room) return null;
+  const highlights = room.features.filter((f) => f !== content.games.extraTime);
+  const photo: PhotoDef = { ...SHOWCASE_PHOTOS[activeIndex % SHOWCASE_PHOTOS.length], src: room.imageUrl };
 
   return (
     <section
       aria-labelledby="simulator-rooms-heading"
-      className="relative z-[3] flex flex-col justify-between overflow-hidden bg-[#071A0E] text-white"
+      className="relative z-[3] flex flex-col justify-between overflow-hidden bg-[#0A2A1F] text-white"
     >
       {/* full-bleed simulator room photography */}
       <div className="absolute inset-0 z-0">
@@ -51,7 +54,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
             transition={{ duration: 0.75, ease }}
           >
             <Photo
-              photo={SHOWCASE_PHOTOS[room.id]}
+              photo={photo}
               className="h-full w-full"
               sizes="100vw"
               width={2400}
@@ -65,7 +68,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(90deg var(--in-oklab), rgb(7 26 14 / 0.90) 0%, rgb(11 36 22 / 0.72) 42%, rgb(15 46 29 / 0.28) 72%, rgb(7 26 14 / 0.14) 100%)",
+              "linear-gradient(90deg var(--in-oklab), rgb(10 42 31 / 0.90) 0%, rgb(15 61 46 / 0.72) 42%, rgb(15 61 46 / 0.28) 72%, rgb(10 42 31 / 0.14) 100%)",
           }}
         />
         <div
@@ -73,12 +76,12 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
           className="pointer-events-none absolute inset-0"
           style={{
             background:
-              "linear-gradient(180deg var(--in-oklab), rgb(7 26 14 / 0.58) 0%, transparent 24%, transparent 72%, rgb(7 26 14 / 0.88) 100%)",
+              "linear-gradient(180deg var(--in-oklab), rgb(10 42 31 / 0.58) 0%, transparent 24%, transparent 72%, rgb(10 42 31 / 0.88) 100%)",
           }}
         />
         <div
           aria-hidden
-          className="pointer-events-none absolute -top-24 -left-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgb(155_230_28/0.14)_0%,transparent_70%)]"
+          className="pointer-events-none absolute -top-24 -left-24 h-[460px] w-[460px] rounded-full bg-[radial-gradient(circle,rgb(197_160_89/0.14)_0%,transparent_70%)]"
         />
       </div>
 
@@ -93,7 +96,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                 className="text-[31px] leading-[1.06] font-extrabold tracking-[-0.035em] text-balance [text-shadow:0_2px_20px_rgb(0_0_0/0.45)] sm:text-[40px] lg:text-[44px]"
               >
                 <span className="block text-white">Choose Your</span>
-                <span className="block text-[#9BE61C]">Simulator Room</span>
+                <span className="block text-[#C5A059]">Simulator Room</span>
               </h2>
             </Reveal>
 
@@ -115,9 +118,9 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                       onClick={() => setActiveId(b.id)}
                       onMouseEnter={() => setActiveId(b.id)}
                       className={cn(
-                        "group relative flex w-full items-center justify-between gap-3.5 rounded-full border px-4.5 py-3 text-left transition-all duration-300 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#9BE61C]",
+                        "group relative flex w-full items-center justify-between gap-3.5 rounded-full border px-4.5 py-3 text-left transition-all duration-300 active:scale-[0.985] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#C5A059]",
                         active
-                          ? "border-[#9BE61C]/75 bg-white/[0.22] shadow-[inset_0_1px_0_rgb(255_255_255/0.38),0_18px_40px_-14px_rgb(0_0_0/0.55),0_0_0_1px_rgb(155_230_28/0.25)] backdrop-blur-xl"
+                          ? "border-[#C5A059]/75 bg-white/[0.22] shadow-[inset_0_1px_0_rgb(255_255_255/0.38),0_18px_40px_-14px_rgb(0_0_0/0.55),0_0_0_1px_rgb(197_160_89/0.25)] backdrop-blur-xl"
                           : "border-white/20 bg-white/[0.10] shadow-[inset_0_1px_0_rgb(255_255_255/0.18),0_8px_24px_-12px_rgb(0_0_0/0.4)] backdrop-blur-md hover:border-white/40 hover:bg-white/[0.16]",
                       )}
                     >
@@ -126,7 +129,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                           className={cn(
                             "grid h-9 w-9 shrink-0 place-items-center rounded-full border transition-colors duration-300",
                             active
-                              ? "border-[#9BE61C]/50 bg-[#9BE61C]/20 text-[#9BE61C]"
+                              ? "border-[#C5A059]/50 bg-[#C5A059]/20 text-[#C5A059]"
                               : "border-white/20 bg-white/10 text-white/85 group-hover:text-white",
                           )}
                         >
@@ -161,7 +164,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                 <button
                   type="button"
                   onClick={() => onBook(room.id)}
-                  className="group/btn inline-flex items-center gap-2 rounded-full bg-[#9BE61C] px-6.5 py-3 text-[14.5px] font-bold text-[#0B2416] shadow-[0_12px_28px_-10px_rgb(155_230_28/0.75)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#8CD414] hover:shadow-[0_16px_34px_-10px_rgb(155_230_28/0.95)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
+                  className="group/btn inline-flex items-center gap-2 rounded-full bg-[#C5A059] px-6.5 py-3 text-[14.5px] font-bold text-[#0F3D2E] shadow-[0_12px_28px_-10px_rgb(197_160_89/0.75)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#B8924A] hover:shadow-[0_16px_34px_-10px_rgb(197_160_89/0.95)] active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-white"
                 >
                   Book Room
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/btn:translate-x-0.5" />
@@ -169,7 +172,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
 
                 <Link
                   href="/games/"
-                  className="group/link inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.08] px-5 py-3 text-[13.5px] font-semibold text-white/90 backdrop-blur-md transition-all duration-300 hover:border-white/45 hover:bg-white/[0.15] hover:text-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#9BE61C]"
+                  className="group/link inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/[0.08] px-5 py-3 text-[13.5px] font-semibold text-white/90 backdrop-blur-md transition-all duration-300 hover:border-white/45 hover:bg-white/[0.15] hover:text-white active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-[#C5A059]"
                 >
                   Compare all rooms
                   <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover/link:translate-x-0.5" />
@@ -187,14 +190,14 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
                 transition={{ duration: 0.35, ease }}
-                className="inline-flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-[#0B2214]/65 px-4 py-3 text-white shadow-[0_16px_40px_-16px_rgb(0_0_0/0.65)] backdrop-blur-xl sm:rounded-full sm:px-5"
+                className="inline-flex flex-wrap items-center gap-3 rounded-2xl border border-white/20 bg-[#0A2A1F]/65 px-4 py-3 text-white shadow-[0_16px_40px_-16px_rgb(0_0_0/0.65)] backdrop-blur-xl sm:rounded-full sm:px-5"
               >
-                <span className="text-[11px] font-bold tracking-[0.2em] text-[#9BE61C] uppercase">
+                <span className="text-[11px] font-bold tracking-[0.2em] text-[#C5A059] uppercase">
                   Room 0{activeIndex + 1}
                 </span>
                 <span aria-hidden className="h-3.5 w-px bg-white/20" />
                 <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-white">
-                  <Users className="h-3.5 w-3.5 text-[#9BE61C]" />
+                  <Users className="h-3.5 w-3.5 text-[#C5A059]" />
                   {room.capacity}
                 </span>
                 {highlights
@@ -202,7 +205,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                   .map((h) => (
                     <span key={h} className="inline-flex items-center gap-1.5 text-[12.5px] text-white/85">
                       <span aria-hidden className="h-3.5 w-px bg-white/20" />
-                      <Check className="h-3.5 w-3.5 text-[#9BE61C]" />
+                      <Check className="h-3.5 w-3.5 text-[#C5A059]" />
                       {h}
                     </span>
                   ))}
@@ -213,12 +216,12 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
       </div>
 
       {/* quiet frosted terms strip */}
-      <div className="relative z-[2] border-t border-white/15 bg-[#071A0E]/65 backdrop-blur-md">
+      <div className="relative z-[2] border-t border-white/15 bg-[#0A2A1F]/65 backdrop-blur-md">
         <div className="mx-auto max-w-6xl px-5 py-3.5 sm:px-8">
           <ul className="flex flex-col gap-1.5 text-[12px] leading-snug text-white/75 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
             {TERMS.map((t) => (
               <li key={t} className="flex items-start gap-2 lg:max-w-[32%]">
-                <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#9BE61C]" />
+                <span className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#C5A059]" />
                 <span>{t}</span>
               </li>
             ))}

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { fetchSiteData } from "@/services/content";
 import LessonsView from "@/components/lessons/LessonsView";
 
-export const metadata: Metadata = {
-  title: "Lessons",
-  description: "Lucky Shot Game Analysis: a PGA Professional will break down your game from tee to green to help diagnose areas that need improvement.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { content } = await fetchSiteData();
+  return { title: "Lessons", description: content.lessons.analysisP1.slice(0, 200) };
+}
 
 export default function LessonsPage() {
   return <LessonsView />;

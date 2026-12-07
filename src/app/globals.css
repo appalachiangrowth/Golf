@@ -1,26 +1,27 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Lucky Shot — quiet-luxury editorial design system
+   Salem Golf Zone — fairway green, brass & alabaster design system
    ------------------------------------------------------------------ */
 @theme {
-  --color-ivory: #fafaf8;
+  --color-ivory: #faf9f6;
   --color-paper: #ffffff;
-  --color-mist: #f3f4f0;
-  --color-forest: #0f2e1d;
-  --color-forest-soft: #18432c;
-  --color-emerald: #2f6b4f;
-  --color-ink: #111827;
-  --color-body: #4b5563;
-  --color-mute: #6b7280;
-  --color-line: #e5e7eb;
-  --color-gold: #b8975a;
-  --color-champagne: #efe6d2;
+  --color-mist: #f1f3ef;
+  --color-forest: #0f3d2e;
+  --color-forest-soft: #14532d;
+  --color-emerald: #1e5c45;
+  --color-ink: #10231c;
+  --color-body: #4a5650;
+  --color-mute: #6b746f;
+  --color-line: #e6e4de;
+  --color-gold: #c5a059;
+  --color-brass: #9a7b3f;
+  --color-champagne: #f3ead6;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-playfair), ui-serif, Georgia, serif;
 
-  --shadow-lift: 0 1px 2px rgb(17 24 39 / 0.04), 0 12px 32px -16px rgb(17 24 39 / 0.18);
+  --shadow-lift: 0 1px 2px rgb(15 61 46 / 0.05), 0 12px 32px -16px rgb(15 61 46 / 0.22);
 }
 
 :root {
@@ -74,7 +75,7 @@ body {
 }
 .field:focus {
   border-color: var(--color-forest);
-  box-shadow: 0 0 0 3px rgb(15 46 29 / 0.08);
+  box-shadow: 0 0 0 3px rgb(15 61 46 / 0.08);
 }
 .field::placeholder {
   color: #9ca3af;

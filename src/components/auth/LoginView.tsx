@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import { ArrowRight, Crown, User } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
-import { BRAND } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { cn } from "@/lib/format";
 import { PHONE_HINT, errorMessage, normalizePhone } from "@/services/loungeStorage";
 
@@ -24,7 +24,7 @@ function Field({ label, children, hint }: { label: string; children: React.React
 }
 
 /** Shown only to ADMIN accounts after signing in. */
-function AdminChoice({ name, onUser }: { name: string; onUser: () => void }) {
+function AdminChoice({ name, onUser, adminPath = "/admin" }: { name: string; onUser: () => void; adminPath?: string }) {
   const router = useRouter();
   return (
     <motion.div key="choice" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -34,7 +34,7 @@ function AdminChoice({ name, onUser }: { name: string; onUser: () => void }) {
 
       <div className="mt-8 space-y-3">
         <button
-          onClick={() => router.push("/admin")}
+          onClick={() => router.push(adminPath)}
           className="group flex w-full items-center gap-4 rounded-2xl bg-forest px-5 py-5 text-left text-paper outline-none transition-colors hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-gold/60"
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-champagne/30 text-champagne">
@@ -69,6 +69,7 @@ export default function LoginView() {
   const params = useSearchParams();
   const next = params.get("next");
   const { ready, user, isAdmin, login, register, logout } = useAuth();
+  const BRAND = useSite().content.brand;
 
   const [mode, setMode] = useState<Mode>("signin");
   const [identifier, setIdentifier] = useState("");
@@ -149,12 +150,12 @@ export default function LoginView() {
               {!ready ? (
                 <div key="loading" className="h-72" />
               ) : showChoice ? (
-                <AdminChoice name={user!.firstName} onUser={() => router.push("/")} />
+                <AdminChoice name={user!.firstName} onUser={() => router.push("/")} adminPath={wantsAdmin ? safeNext : "/admin"} />
               ) : showUserNotice ? (
                 <motion.div key="signed" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
                   <p className="text-[11px] font-semibold tracking-[0.24em] text-gold uppercase">{wantsAdmin ? "Staff only" : "Signed in"}</p>
                   <h1 className="display mt-3 text-3xl text-ink">
-                    {wantsAdmin ? "The Admin Panel is for Lucky Shot staff." : `You're signed in, ${user!.firstName}.`}
+                    {wantsAdmin ? `The Admin Panel is for ${BRAND.name} staff.` : `You're signed in, ${user!.firstName}.`}
                   </h1>
                   <p className="mt-3 text-sm text-body">
                     Signed in as <span className="font-medium text-ink">{user!.username ?? user!.email}</span>.
@@ -234,7 +235,7 @@ export default function LoginView() {
                   </Button>
 
                   <p className="mt-6 text-center text-sm text-mute">
-                    {mode === "signin" ? "New to Lucky Shot? " : "Already have an account? "}
+                    {mode === "signin" ? `New to ${BRAND.name}? ` : "Already have an account? "}
                     <button
                       type="button"
                       onClick={() => {

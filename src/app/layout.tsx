@@ -3,6 +3,8 @@ import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { LoungeProvider } from "@/context/LoungeContext";
+import { SiteProvider } from "@/context/SiteContext";
+import { fetchSiteData } from "@/services/content";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import BookingModal from "@/components/booking/BookingModal";
@@ -22,33 +24,40 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Lucky Shot — Elevate Your Game, Shape Your Swing",
-    template: "%s · Lucky Shot",
-  },
-  description:
-    "Experience the thrill of virtual golf, then elevate your real game with us at Lucky Shot. Play, Improve, Conquer!",
-  icons: { icon: "/favicon.svg" },
-};
+// Content is edited in the Admin Panel — render every request with the latest values
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { content } = await fetchSiteData();
+  return {
+    title: { default: content.brand.seoTitle, template: `%s · ${content.brand.name}` },
+    description: content.brand.seoDescription,
+    applicationName: content.brand.name,
+    icons: { icon: "/favicon.svg" },
+    openGraph: { siteName: content.brand.name, title: content.brand.seoTitle, description: content.brand.seoDescription, type: "website" },
+  };
+}
 
 export const viewport: Viewport = {
-  themeColor: "#0F2E1D",
+  themeColor: "#0F3D2E",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const site = await fetchSiteData();
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body className="min-h-dvh antialiased">
-        <AuthProvider>
-          <LoungeProvider>
-            <Navbar />
-            <main className="relative">{children}</main>
-            <Footer />
-            <BookingModal />
-            <MyBookingsDrawer />
-          </LoungeProvider>
-        </AuthProvider>
+        <SiteProvider value={site}>
+          <AuthProvider>
+            <LoungeProvider>
+              <Navbar />
+              <main className="relative">{children}</main>
+              <Footer />
+              <BookingModal />
+              <MyBookingsDrawer />
+            </LoungeProvider>
+          </AuthProvider>
+        </SiteProvider>
       </body>
     </html>
   );

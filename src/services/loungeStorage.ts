@@ -2,15 +2,15 @@
  * loungeStorage — the single data-access layer for the app.
  *
  * Bookings, memberships and lesson requests live in PostgreSQL behind the
- * Lucky Shot NestJS API (NEXT_PUBLIC_API_URL). The guest's WhatsApp number is
+ * Salem Golf Zone NestJS API (NEXT_PUBLIC_API_URL). The guest's WhatsApp number is
  * the identity that links website and WhatsApp bookings.
  *
  * Only two things stay in localStorage: the guest's own details (so forms are
  * pre-filled and "My Bookings" knows which number to load) and the mini-game
  * best score.
  */
-import { BAYS, CLOSE_HOUR, CLUB_RENTAL_FEE, PEAK_START_HOUR, PLANS, STANDARD_START_HOUR } from "@/data/lounge";
 import type {
+  Bay,
   BayId,
   Booking,
   LessonInquiry,
@@ -25,11 +25,13 @@ import type {
 /* ------------------------------------------------------------------ */
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/$/, "");
+/** Fallback WhatsApp number (the live one is set in Admin → Contact & Hours). */
 export const WHATSAPP_NUMBER = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "");
 
 /** wa.me deep link that opens the WhatsApp booking assistant. */
-export function whatsappBookingUrl(text = "Book"): string | null {
-  return WHATSAPP_NUMBER ? `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}` : null;
+export function whatsappBookingUrl(number?: string | null, text = "Book"): string | null {
+  const n = (number || WHATSAPP_NUMBER).replace(/\D/g, "");
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent(text)}` : null;
 }
 
 const KEYS = {
@@ -270,60 +272,92 @@ export async function fetchAccount(phone: string): Promise<Account> {
 /* Availability & pricing                                              */
 /* ------------------------------------------------------------------ */
 
-/** Hours (24h) already taken for a bay on a date — live from the database. */
-export async function fetchBookedHours(bayId: BayId, date: string, signal?: AbortSignal): Promise<Set<number>> {
-  const data = await request<{ bookedHours: number[] }>(
+export interface DayAvailability {
+  booked: Set<number>;
+  closed: boolean;
+  /** first bookable start hour that day */
+  openHour: number;
+  /** last bookable start hour that day */
+  lastStartHour: number;
+  /** sessions must end by this hour */
+  closeHour: number;
+}
+
+/** Opening hours + hours already taken for a room on a date — live from the database. */
+export async function fetchAvailability(bayId: BayId, date: string, signal?: AbortSignal): Promise<DayAvailability> {
+  const data = await request<{ bookedHours: number[]; closed: boolean; openHour: number; lastStartHour: number; closeHour: number }>(
     `/availability?roomId=${encodeURIComponent(toRoomRef(bayId))}&date=${encodeURIComponent(date)}`,
     { signal },
   );
-  return new Set(data.bookedHours);
+  return {
+    booked: new Set(data.bookedHours),
+    closed: !!data.closed,
+    openHour: data.openHour,
+    lastStartHour: data.lastStartHour,
+    closeHour: data.closeHour,
+  };
+}
+
+/** Hours (24h) already taken for a bay on a date. */
+export async function fetchBookedHours(bayId: BayId, date: string, signal?: AbortSignal): Promise<Set<number>> {
+  return (await fetchAvailability(bayId, date, signal)).booked;
 }
 
 export type SlotStatus = "available" | "booked" | "conflict" | "closing" | "past";
 
-export function getSlotStatus(bayId: BayId, date: string, startHour: number, duration: number, booked: Set<number>): SlotStatus {
+export function getSlotStatus(date: string, startHour: number, duration: number, booked: Set<number>, closeHour: number): SlotStatus {
   if (booked.has(startHour)) return "booked";
   const now = new Date();
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   if (date === today && startHour <= now.getHours()) return "past";
-  if (startHour + duration > CLOSE_HOUR) return "closing";
+  if (startHour + duration > closeHour) return "closing";
   for (let h = startHour; h < startHour + duration; h++) {
     if (booked.has(h)) return "conflict";
   }
   return "available";
 }
 
-/** Pricing band for a given start hour (drives the member hourly discount). */
-export function getRateBand(hour: number): RateBand {
-  if (hour >= PEAK_START_HOUR) return "peak";
-  if (hour >= STANDARD_START_HOUR) return "standard";
+/** Pricing rules edited in the Admin Panel (see context/SiteContext). */
+export interface PricingConfig {
+  clubRentalFee: number;
+  standardStartHour: number;
+  peakStartHour: number;
+  /** member $ off per hour by band */
+  discounts: Record<RateBand, number>;
+}
+
+/** Pricing band for a given start hour (drives peak rates and the member discount). */
+export function getRateBand(hour: number, cfg: Pick<PricingConfig, "standardStartHour" | "peakStartHour">): RateBand {
+  if (hour >= cfg.peakStartHour) return "peak";
+  if (hour >= cfg.standardStartHour) return "standard";
   return "offPeak";
 }
 
 /**
  * Instant price preview (the API re-calculates the authoritative price).
- * Room price = hourly rate × hours (+ $10 club rental if chosen).
- * Members get a flat dollar discount per hour by band:
- * Off Peak $20 · Standard $20 · Peak $15 (never more than the hourly rate).
+ * Each hour costs the room's standard or peak rate; club rental is a flat
+ * add-on; members get the band's flat discount per hour (never more than
+ * that hour's rate).
  */
 export function calculatePrice(
-  bayId: BayId,
+  bay: Pick<Bay, "hourlyRate" | "peakRate">,
   startHour: number,
   duration: number,
-  membership: Membership | null = null,
-  clubRental = false,
+  isMember: boolean,
+  clubRental: boolean,
+  cfg: PricingConfig,
 ): PricingBreakdown {
-  const bay = BAYS.find((b) => b.id === bayId) ?? BAYS[0];
-  const plan = membership ? PLANS.find((p) => p.id === membership.planId) : undefined;
   let peakHours = 0;
   let discount = 0;
+  let roomSubtotal = 0;
   for (let h = startHour; h < startHour + duration; h++) {
-    const band = getRateBand(h);
+    const band = getRateBand(h, cfg);
+    const rate = band === "peak" ? (bay.peakRate ?? bay.hourlyRate) : bay.hourlyRate;
     if (band === "peak") peakHours++;
-    if (plan) discount += Math.min(plan.hourlyDiscount[band], bay.hourlyRate);
+    roomSubtotal += rate;
+    if (isMember) discount += Math.min(cfg.discounts[band], rate);
   }
-  const roomSubtotal = bay.hourlyRate * duration;
-  const rental = clubRental ? CLUB_RENTAL_FEE : 0;
+  const rental = clubRental ? cfg.clubRentalFee : 0;
   const subtotal = roomSubtotal + rental;
   return {
     hourlyRate: bay.hourlyRate,

@@ -6,12 +6,7 @@ import Button from "@/components/ui/Button";
 import Reveal from "@/components/ui/Reveal";
 import { Eyebrow } from "@/components/ui/PageHero";
 import { Check, Trash } from "@/components/ui/Icons";
-import {
-  LESSON_COACH_NAME,
-  LESSON_PACKAGES,
-  LESSON_TIMES,
-  SKILL_LEVELS,
-} from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { useLounge } from "@/context/LoungeContext";
 import {
   PHONE_HINT,
@@ -24,9 +19,6 @@ import {
 import { formatDateLong, lessonRef, nextDays } from "@/lib/format";
 import type { LessonInquiry } from "@/types/lounge";
 
-function packageName(id: string): string {
-  return LESSON_PACKAGES.find((p) => p.id === id)?.name ?? id;
-}
 
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
@@ -38,11 +30,17 @@ function Field({ label, children, className }: { label: string; children: React.
 }
 
 export default function LessonBookingForm() {
+  const lessonContent = useSite().content.lessons;
+  const LESSON_PACKAGES = lessonContent.packages;
+  const LESSON_TIMES = lessonContent.times;
+  const SKILL_LEVELS = lessonContent.skillLevels;
+  const LESSON_COACH_NAME = lessonContent.coachName;
+  const packageName = (id: string) => LESSON_PACKAGES.find((p) => p.id === id)?.name ?? id;
   const { lessons, session } = useLounge();
-  const [packageId, setPackageId] = useState<string>(LESSON_PACKAGES[0].id);
-  const [skillLevel, setSkillLevel] = useState(SKILL_LEVELS[0]);
+  const [packageId, setPackageId] = useState<string>(LESSON_PACKAGES[0]?.id ?? "");
+  const [skillLevel, setSkillLevel] = useState(SKILL_LEVELS[0] ?? "");
   const [date, setDate] = useState("");
-  const [time, setTime] = useState(LESSON_TIMES[2]);
+  const [time, setTime] = useState(LESSON_TIMES[Math.min(2, LESSON_TIMES.length - 1)] ?? "");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");

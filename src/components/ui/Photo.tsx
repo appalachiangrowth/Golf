@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useState } from "react";
 import { unsplashUrl, type PhotoDef } from "@/data/media";
+import { useSite } from "@/context/SiteContext";
+import { mediaUrl } from "@/services/content";
 import { cn } from "@/lib/format";
 
 interface PhotoProps {
@@ -20,17 +22,19 @@ interface PhotoProps {
 export default function Photo({ photo, className, sizes = "(min-width: 1024px) 50vw, 100vw", priority, width = 1600 }: PhotoProps) {
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const { content } = useSite();
+  const src = mediaUrl(photo.src) ?? unsplashUrl(photo.id, width);
 
   return (
     <div
       className={cn(
-        "relative overflow-hidden bg-[radial-gradient(120%_90%_at_20%_10%,#2f6b4f_0%,#18432c_45%,#0f2e1d_100%)]",
+        "relative overflow-hidden bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)]",
         className,
       )}
     >
       {!failed && (
         <Image
-          src={unsplashUrl(photo.id, width)}
+          src={src}
           alt={photo.alt}
           fill
           sizes={sizes}
@@ -43,7 +47,7 @@ export default function Photo({ photo, className, sizes = "(min-width: 1024px) 5
       )}
       {failed && (
         <span className="absolute inset-x-6 bottom-5 text-[11px] font-medium tracking-[0.2em] text-champagne/70 uppercase">
-          Lucky Shot
+          {content.brand.name}
         </span>
       )}
     </div>

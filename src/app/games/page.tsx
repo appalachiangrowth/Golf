@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
+import { fetchSiteData } from "@/services/content";
 import GamesView from "@/components/games/GamesView";
 
-export const metadata: Metadata = {
-  title: "Games",
-  description: "Book Your Slot, Improve Your Game. Simulator Room #1 $45 / per hour, Room #2 $65 / per hour, Room #3 $85 / per hour.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { content, rooms } = await fetchSiteData();
+  return {
+    title: "Games",
+    description: `${content.games.heroTitle} ${content.games.heroAccent}. ${rooms.map((r) => `${r.name} $${r.hourlyRate} / per hour`).join(", ")}.`,
+  };
+}
 
 export default function GamesPage() {
   return <GamesView />;

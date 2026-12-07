@@ -5,7 +5,7 @@ import PageHero, { Eyebrow, TextLink } from "@/components/ui/PageHero";
 import Reveal from "@/components/ui/Reveal";
 import Button from "@/components/ui/Button";
 import { Crown, Users } from "@/components/ui/Icons";
-import { BRAND, HOME_CARDS, MEMBERSHIP_BENEFITS, PLANS } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { PHOTOS } from "@/data/media";
 import { useLounge } from "@/context/LoungeContext";
 import { cancelMembership, errorMessage } from "@/services/loungeStorage";
@@ -14,12 +14,18 @@ import type { PlanId } from "@/types/lounge";
 import ActivateMembershipModal from "./ActivateMembershipModal";
 import MembershipCard from "./MembershipCard";
 
-const plan = PLANS[0];
-const becomeMember = HOME_CARDS[2];
 const BENEFIT_ICONS = [Users, Crown];
 
 export default function MembershipsView() {
   const { membership, openBooking, session } = useLounge();
+  const { plan, content } = useSite();
+  const BRAND = content.brand;
+  const MEMBERSHIP_BENEFITS = content.membership.benefits;
+  // intro copy comes from the "Become A Member" highlight card when present
+  const becomeMember = content.highlights.cards.find((c) => c.href.startsWith("/memberships")) ?? {
+    title: "Become A Member",
+    text: content.membership.term,
+  };
   const [selected, setSelected] = useState<PlanId | null>(null);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelling, setCancelling] = useState(false);

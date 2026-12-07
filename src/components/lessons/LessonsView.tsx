@@ -3,7 +3,7 @@
 import PageHero, { Eyebrow, TextLink } from "@/components/ui/PageHero";
 import Reveal from "@/components/ui/Reveal";
 import Photo from "@/components/ui/Photo";
-import { BRAND, LESSONS_COPY } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { PHOTOS } from "@/data/media";
 import LessonPricing from "./LessonPricing";
 import LessonBookingForm from "./LessonBookingForm";
@@ -13,6 +13,9 @@ function scrollTo(id: string) {
 }
 
 export default function LessonsView() {
+  const { content } = useSite();
+  const BRAND = content.brand;
+  const LESSONS_COPY = content.lessons;
   return (
     <>
       <PageHero

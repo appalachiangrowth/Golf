@@ -1,6 +1,6 @@
 /**
  * Account sign-in (JWT). The token is kept in localStorage and sent as a
- * Bearer header to the Lucky Shot API. Roles: USER (customer) or ADMIN (staff).
+ * Bearer header to the Salem Golf Zone API. Roles: USER (customer) or ADMIN (staff).
  */
 import { ApiError, request } from "@/services/loungeStorage";
 

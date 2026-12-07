@@ -1,11 +1,5 @@
-import type { Metadata } from "next";
-import AdminView from "@/components/admin/AdminView";
+import Dashboard from "@/components/admin/Dashboard";
 
-export const metadata: Metadata = {
-  title: "Admin Panel",
-  robots: { index: false, follow: false },
-};
-
-export default function AdminPage() {
-  return <AdminView />;
+export default function AdminHome() {
+  return <Dashboard />;
 }

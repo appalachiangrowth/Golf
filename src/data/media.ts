@@ -6,6 +6,8 @@
 export interface PhotoDef {
   /** images.unsplash.com path segment, e.g. "photo-123-abc" */
   id: string;
+  /** full image URL or /uploads/… path (wins over `id`) — e.g. a photo uploaded in the Admin Panel */
+  src?: string | null;
   alt: string;
   /** focal point for object-position */
   position?: string;

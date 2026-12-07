@@ -6,23 +6,13 @@ import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import { ArrowRight, Check, WhatsApp } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
-import {
-  BAYS,
-  BRAND,
-  CLUB_RENTAL_FEE,
-  DURATIONS,
-  GAMES_COPY,
-  LAST_START_HOUR,
-  OPEN_HOUR,
-  PEAK_START_HOUR,
-  PLANS,
-} from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import {
   PHONE_HINT,
   calculatePrice,
   createBooking,
   errorMessage,
-  fetchBookedHours,
+  fetchAvailability,
   fetchQuote,
   getSlotStatus,
   normalizePhone,
@@ -34,8 +24,6 @@ import { cn, currency, formatDateLong, formatHour, fromDateKey, nextDays } from 
 import type { BayId, Booking, PricingBreakdown } from "@/types/lounge";
 
 type Step = "select" | "review" | "done";
-
-const HOURS = Array.from({ length: LAST_START_HOUR - OPEN_HOUR + 1 }, (_, i) => OPEN_HOUR + i);
 
 const STATUS_LABEL: Record<SlotStatus, string> = {
   available: "",
@@ -58,9 +46,11 @@ function Label({ n, children }: { n: number; children: React.ReactNode }) {
 
 export default function BookingModal() {
   const { bookingOpen, closeBooking, bookingPreset, bookings, membership, session, openDrawer } = useLounge();
+  const { bays: BAYS, content, plan: sitePlan, pricing, clubRentalText } = useSite();
+  const BRAND = content.brand;
 
   const [step, setStep] = useState<Step>("select");
-  const [bayId, setBayId] = useState<BayId>("bay-1");
+  const [bayId, setBayId] = useState<BayId>(BAYS[0]?.id ?? "bay-1");
   const [days, setDays] = useState<string[]>([]);
   const [date, setDate] = useState("");
   const [duration, setDuration] = useState<number>(1);
@@ -73,6 +63,8 @@ export default function BookingModal() {
   const [submitting, setSubmitting] = useState(false);
   // Live availability from the API for the selected room + date
   const [booked, setBooked] = useState<Set<number>>(() => new Set());
+  // Opening hours for the selected date (Admin → Contact & Hours)
+  const [dayHours, setDayHours] = useState<{ closed: boolean; open: number; lastStart: number; close: number } | null>(null);
   const [bookedReady, setBookedReady] = useState(false);
   const [availabilityKey, setAvailabilityKey] = useState(0);
   // Authoritative price (member pricing for the entered WhatsApp number)
@@ -93,8 +85,9 @@ export default function BookingModal() {
     const d = nextDays(14);
     setDays(d);
     setDate(d[0]);
-    setBayId(bookingPreset ?? "bay-1");
-    setDuration(1);
+    const preset = BAYS.find((b) => b.id === bookingPreset) ?? BAYS[0];
+    setBayId(preset?.id ?? "bay-1");
+    setDuration(preset?.minDuration ?? 1);
     setClubRental(false);
     setStartHour(null);
     setStep("select");
@@ -103,7 +96,7 @@ export default function BookingModal() {
     setSubmitting(false);
     setGuestName(sessionName.current);
     setPhone(sessionPhone.current);
-  }, [bookingOpen, bookingPreset]);
+  }, [bookingOpen, bookingPreset, BAYS]);
 
   // Hours already taken for this bay + date — fetched live so web and WhatsApp
   // bookings never overlap. Re-fetched after any booking change.
@@ -111,9 +104,10 @@ export default function BookingModal() {
     if (!bookingOpen || !date) return;
     const ctrl = new AbortController();
     setBookedReady(false);
-    fetchBookedHours(bayId, date, ctrl.signal)
-      .then((set) => {
-        setBooked(set);
+    fetchAvailability(bayId, date, ctrl.signal)
+      .then((a) => {
+        setBooked(a.booked);
+        setDayHours({ closed: a.closed, open: a.openHour, lastStart: a.lastStartHour, close: a.closeHour });
         setBookedReady(true);
       })
       .catch((err) => {
@@ -124,9 +118,26 @@ export default function BookingModal() {
     return () => ctrl.abort();
   }, [bookingOpen, bayId, date, bookings, availabilityKey]);
 
+  const bay = BAYS.find((b) => b.id === bayId) ?? BAYS[0];
+  const durations = useMemo(() => {
+    const min = bay?.minDuration ?? 1;
+    const max = Math.max(min, bay?.maxDuration ?? 3);
+    return Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  }, [bay?.minDuration, bay?.maxDuration]);
+
+  // keep the chosen length inside the room's allowed range
+  useEffect(() => {
+    if (!durations.includes(duration)) setDuration(durations[0]);
+  }, [durations, duration]);
+
+  const HOURS = useMemo(() => {
+    if (!dayHours || dayHours.closed) return [];
+    return Array.from({ length: dayHours.lastStart - dayHours.open + 1 }, (_, i) => dayHours.open + i);
+  }, [dayHours]);
+
   const statuses = useMemo(
-    () => (date ? HOURS.map((h) => ({ hour: h, status: getSlotStatus(bayId, date, h, duration, booked) })) : []),
-    [bayId, date, duration, booked],
+    () => (date && dayHours ? HOURS.map((h) => ({ hour: h, status: getSlotStatus(date, h, duration, booked, dayHours.close) })) : []),
+    [date, duration, booked, HOURS, dayHours],
   );
 
   // Clear selection if it became invalid
@@ -154,12 +165,11 @@ export default function BookingModal() {
     };
   }, [step, bayId, startHour, duration, clubRental, normalizedPhone]);
 
-  const bay = BAYS.find((b) => b.id === bayId) ?? BAYS[0];
   const memberPricing = quote ? quote.isMember : !!membership;
-  const plan = memberPricing ? PLANS[0] : undefined;
-  const preview = calculatePrice(bayId, startHour ?? OPEN_HOUR, duration, membership, clubRental);
+  const plan = memberPricing ? sitePlan : undefined;
+  const preview = calculatePrice(bay ?? { hourlyRate: 0, peakRate: null }, startHour ?? dayHours?.open ?? 10, duration, !!membership, clubRental, pricing);
   const price = quote ?? preview;
-  const whatsappUrl = whatsappBookingUrl();
+  const whatsappUrl = whatsappBookingUrl(content.contact.whatsappNumber);
 
   async function confirm() {
     if (startHour === null || submitting) return;
@@ -191,7 +201,7 @@ export default function BookingModal() {
   const summary = (
     <div className="rounded-xl border border-line bg-ivory p-5">
       <p className="text-[11px] font-semibold tracking-[0.2em] text-mute uppercase">Summary</p>
-      <p className="display mt-3 text-xl text-ink">{bay.name}</p>
+      <p className="display mt-3 text-xl text-ink">{bay?.name}</p>
       <p className="mt-1 text-sm text-body">
         {startHour === null
           ? "Choose a time to see your total."
@@ -200,7 +210,9 @@ export default function BookingModal() {
       <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm">
         <div className="flex justify-between">
           <dt className="text-body">
-            Room rate · {currency(price.hourlyRate)} × {duration} hr{duration > 1 ? "s" : ""}
+            {price.roomSubtotal === price.hourlyRate * duration
+              ? `Room rate · ${currency(price.hourlyRate)} × ${duration} hr${duration > 1 ? "s" : ""}`
+              : `Room · ${duration} hrs (${price.peakHours} at peak rate)`}
           </dt>
           <dd className="tabular-nums text-ink">{currency(price.roomSubtotal)}</dd>
         </div>
@@ -326,7 +338,7 @@ export default function BookingModal() {
                   <Label n={3}>Duration</Label>
                 </legend>
                 <div className="inline-flex rounded-full border border-line p-1">
-                  {DURATIONS.map((d) => (
+                  {durations.map((d) => (
                     <button
                       key={d}
                       onClick={() => setDuration(d)}
@@ -354,7 +366,7 @@ export default function BookingModal() {
                         key={hour}
                         disabled={disabled}
                         onClick={() => setStartHour(hour)}
-                        title={disabled ? STATUS_LABEL[status] : hour >= PEAK_START_HOUR ? "Peak" : undefined}
+                        title={disabled ? STATUS_LABEL[status] : hour >= pricing.peakStartHour ? "Peak" : undefined}
                         className={cn(
                           "rounded-full border px-3 py-2 text-[13px] tabular-nums transition",
                           selected && "border-ink bg-ink text-white",
@@ -369,6 +381,11 @@ export default function BookingModal() {
                     );
                   })}
                 </div>
+                {bookedReady && dayHours?.closed && (
+                  <p className="rounded-xl border border-line bg-mist/60 px-4 py-3 text-sm text-body">
+                    We&apos;re closed on this day — please choose another date.
+                  </p>
+                )}
                 <p className="mt-3 text-xs text-mute">
                   {bookedReady ? "Struck-through times are already booked." : "Checking live availability…"}
                 </p>
@@ -381,15 +398,15 @@ export default function BookingModal() {
                 <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line px-4 py-3.5 transition hover:border-ink/40">
                   <span className="text-sm">
                     <span className="block font-medium text-ink">
-                      Rent clubs <span className="font-normal text-mute">· +{currency(CLUB_RENTAL_FEE)}</span>
+                      Rent clubs <span className="font-normal text-mute">· +{currency(pricing.clubRentalFee)}</span>
                     </span>
-                    <span className="text-xs text-mute">{GAMES_COPY.clubRental}</span>
+                    <span className="text-xs text-mute">{clubRentalText}</span>
                   </span>
                   <input
                     type="checkbox"
                     checked={clubRental}
                     onChange={(e) => setClubRental(e.target.checked)}
-                    className="h-4 w-4 shrink-0 accent-[#111827]"
+                    className="h-4 w-4 shrink-0 accent-[#0F3D2E]"
                   />
                 </label>
               </fieldset>
@@ -458,8 +475,8 @@ export default function BookingModal() {
                 </span>
               </label>
               <div className="rounded-xl border border-line p-4 text-sm text-body">
-                <p>{GAMES_COPY.extraTime}.</p>
-                <p className="mt-2 text-xs text-mute">{GAMES_COPY.cancellation.replace(/^\*+/, "")}</p>
+                {content.games.extraTime && <p>{content.games.extraTime.replace(/\.$/, "")}.</p>}
+                <p className="mt-2 text-xs text-mute">{content.policies.cancellation}</p>
               </div>
               <button onClick={() => setStep("select")} className="text-sm text-mute underline underline-offset-4 hover:text-ink">
                 Back to room &amp; time

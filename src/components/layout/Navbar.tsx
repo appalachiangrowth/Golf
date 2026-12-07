@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Flag, Menu, User, X } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useLounge } from "@/context/LoungeContext";
-import { BRAND } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { cn } from "@/lib/format";
 
 const LINKS = [
@@ -27,6 +27,7 @@ export default function Navbar() {
   const isHome = isActive(pathname, "/");
   const { bookings, hydrated, openBooking, openDrawer } = useLounge();
   const { user, isAdmin, logout, ready } = useAuth();
+  const BRAND = useSite().content.brand;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -40,6 +41,9 @@ export default function Navbar() {
   // Transparent, cream-on-dark over the full-bleed home hero; frosted white elsewhere.
   const overlay = isHome && !scrolled && !mobileOpen;
 
+  // The Admin Panel has its own sidebar + top bar
+  if (pathname.startsWith("/admin")) return null;
+
   return (
     <>
       <header
@@ -50,9 +54,9 @@ export default function Navbar() {
       >
         <nav className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center px-6 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:gap-6 2xl:grid-cols-[1fr_auto_1fr]">
           {overlay ? (
-            /* Home-only overlay wordmark: lime mark + white LUCKY SHOT / INDOOR GOLF */
-            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex items-center gap-2.5 justify-self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#9BE61C]/60">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#9BE61C] text-[#0B2416]">
+            /* Home-only overlay wordmark: brass mark + white brand name / INDOOR GOLF */
+            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex items-center gap-2.5 justify-self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#C5A059]/60">
+              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#C5A059] text-[#0F3D2E]">
                 <Flag className="h-4 w-4" />
               </span>
               <span className="flex flex-col leading-none">
@@ -93,7 +97,7 @@ export default function Navbar() {
                     {active && (
                       <motion.span
                         layoutId="nav-dot"
-                        className={cn("absolute -bottom-0.5 h-1 w-1 rounded-full", overlay ? "bg-[#9BE61C]" : "bg-emerald")}
+                        className={cn("absolute -bottom-0.5 h-1 w-1 rounded-full", overlay ? "bg-[#C5A059]" : "bg-emerald")}
                         transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       />
                     )}
@@ -112,7 +116,7 @@ export default function Navbar() {
                   overlay ? "border-white/25 text-white hover:bg-white/10" : "border-gold/50 bg-champagne/40 text-forest hover:bg-champagne",
                 )}
               >
-                <span className={cn("h-1.5 w-1.5 rounded-full", overlay ? "bg-[#9BE61C]" : "bg-gold")} />
+                <span className={cn("h-1.5 w-1.5 rounded-full", overlay ? "bg-[#C5A059]" : "bg-gold")} />
                 <span className="2xl:hidden">Admin</span>
                 <span className="hidden 2xl:inline">Admin Panel</span>
               </Link>
@@ -155,7 +159,7 @@ export default function Navbar() {
               <span
                 className={cn(
                   "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
-                  count > 0 ? (overlay ? "bg-[#9BE61C] text-[#0B2416]" : "bg-forest text-paper") : overlay ? "bg-white/15 text-white/80" : "bg-mist text-mute",
+                  count > 0 ? (overlay ? "bg-[#C5A059] text-[#0F3D2E]" : "bg-forest text-paper") : overlay ? "bg-white/15 text-white/80" : "bg-mist text-mute",
                 )}
               >
                 {count}
@@ -165,7 +169,7 @@ export default function Navbar() {
               onClick={() => openBooking()}
               className={cn(
                 "hidden h-10 items-center gap-2 rounded-full px-5 text-[13.5px] whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
-                overlay ? "bg-[#9BE61C] font-semibold text-[#0B2416] hover:bg-[#8CD414]" : "bg-ink font-medium text-white hover:bg-forest",
+                overlay ? "bg-[#C5A059] font-semibold text-[#0F3D2E] hover:bg-[#B8924A]" : "bg-ink font-medium text-white hover:bg-forest",
               )}
             >
               {BRAND.ctaLabel}

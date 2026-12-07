@@ -2,10 +2,10 @@
 
 import Reveal from "@/components/ui/Reveal";
 import { Eyebrow } from "@/components/ui/PageHero";
-import { LESSON_GROUPS } from "@/data/lounge";
+import { useSite } from "@/context/SiteContext";
 import { cn } from "@/lib/format";
 
-/* The copy lives in LESSON_GROUPS exactly as published; these helpers only
+/* The copy lives in the lessons content (Admin → Lessons); these helpers only
    split each line into columns for display, and fall back to the raw line. */
 
 const DASH = " – ";
@@ -48,8 +48,79 @@ function SinglePrice({ line }: { line: string }) {
   );
 }
 
+function TableGroup({ lines }: { lines: string[] }) {
+  return (
+    <table className="w-full text-left text-sm">
+      <thead>
+        <tr className="border-b border-line text-[11px] tracking-[0.18em] text-mute uppercase">
+          <th className="pb-3 font-medium">Package</th>
+          <th className="pb-3 font-medium">Total</th>
+          <th className="pb-3 text-right font-medium">Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line, i) => {
+          const cols = line.split(DASH);
+          const best = i === lines.length - 1 && lines.length > 1;
+          if (cols.length !== 3) {
+            return (
+              <tr key={line} className="border-b border-line last:border-0">
+                <td colSpan={3} className="py-4 text-body">
+                  {line}
+                </td>
+              </tr>
+            );
+          }
+          return (
+            <tr key={line} className="border-b border-line last:border-0">
+              <td className="py-4 text-ink">
+                {cols[0]}
+                {best && (
+                  <span className="ml-3 rounded-full bg-champagne px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-forest uppercase">
+                    Best value
+                  </span>
+                )}
+              </td>
+              <td className="py-4 font-semibold text-ink tabular-nums">{cols[1]}</td>
+              <td className="py-4 text-right text-body tabular-nums">{cols[2]}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function ListGroup({ lines }: { lines: string[] }) {
+  return (
+    <ul>
+      {lines.map((line) => {
+        const cols = line.split(DASH);
+        const hasPrice = cols.length === 2;
+        return (
+          <li
+            key={line}
+            className={cn("flex items-baseline justify-between gap-6 border-b border-line py-4 text-sm last:border-0", !hasPrice && "text-body")}
+          >
+            {hasPrice ? (
+              <>
+                <span className="text-ink">{cols[1]}</span>
+                <span className="font-semibold text-ink tabular-nums">{cols[0]}</span>
+              </>
+            ) : (
+              <span>{line}</span>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Price groups edited in Admin → Lessons. Layout adapts to each group's lines. */
 export default function LessonPricing() {
-  const [lessons, privatePkgs, group, fittings] = LESSON_GROUPS;
+  const groups = useSite().content.lessons.groups;
+  if (!groups.length) return null;
 
   return (
     <section id="pricing" className="scroll-mt-20 border-y border-line bg-mist/60 py-24">
@@ -60,87 +131,17 @@ export default function LessonPricing() {
         </Reveal>
 
         <div className="mt-14 grid gap-6 lg:grid-cols-2">
-          {lessons && (
-            <Card index={0} title={lessons.title}>
-              <SinglePrice line={lessons.lines[0]} />
+          {groups.map((g, i) => (
+            <Card key={`${g.title}-${i}`} index={i} title={g.title}>
+              {g.lines.length === 1 ? (
+                <SinglePrice line={g.lines[0]} />
+              ) : g.lines.every((l) => l.split(DASH).length === 3) ? (
+                <TableGroup lines={g.lines} />
+              ) : (
+                <ListGroup lines={g.lines} />
+              )}
             </Card>
-          )}
-
-          {privatePkgs && (
-            <Card index={1} title={privatePkgs.title}>
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-line text-[11px] tracking-[0.18em] text-mute uppercase">
-                    <th className="pb-3 font-medium">Package</th>
-                    <th className="pb-3 font-medium">Total</th>
-                    <th className="pb-3 text-right font-medium">Rate</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {privatePkgs.lines.map((line, i) => {
-                    const cols = line.split(DASH);
-                    const best = i === privatePkgs.lines.length - 1;
-                    if (cols.length !== 3) {
-                      return (
-                        <tr key={line} className="border-b border-line last:border-0">
-                          <td colSpan={3} className="py-4 text-body">{line}</td>
-                        </tr>
-                      );
-                    }
-                    return (
-                      <tr key={line} className="border-b border-line last:border-0">
-                        <td className="py-4 text-ink">
-                          {cols[0]}
-                          {best && (
-                            <span className="ml-3 rounded-full bg-champagne px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-forest uppercase">
-                              Best value
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-4 font-semibold text-ink tabular-nums">{cols[1]}</td>
-                        <td className="py-4 text-right text-body tabular-nums">{cols[2]}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </Card>
-          )}
-
-          {group && (
-            <Card index={2} title={group.title}>
-              <SinglePrice line={group.lines[0]} />
-            </Card>
-          )}
-
-          {fittings && (
-            <Card index={3} title={fittings.title}>
-              <ul>
-                {fittings.lines.map((line) => {
-                  const cols = line.split(DASH);
-                  const hasPrice = cols.length === 2;
-                  return (
-                    <li
-                      key={line}
-                      className={cn(
-                        "flex items-baseline justify-between gap-6 border-b border-line py-4 text-sm last:border-0",
-                        !hasPrice && "text-body",
-                      )}
-                    >
-                      {hasPrice ? (
-                        <>
-                          <span className="text-ink">{cols[1]}</span>
-                          <span className="font-semibold text-ink tabular-nums">{cols[0]}</span>
-                        </>
-                      ) : (
-                        <span>{line}</span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </Card>
-          )}
+          ))}
         </div>
       </div>
     </section>

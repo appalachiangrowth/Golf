@@ -1,11 +1,14 @@
-import { BRAND } from "@/data/lounge";
+"use client";
+
+import { useSite } from "@/context/SiteContext";
 import type { Plan } from "@/types/lounge";
 import { currency } from "@/lib/format";
 
 /** Dark-forest VIP club card (credit-card proportions). */
 export default function MembershipCard({ plan, memberName, active }: { plan: Plan; memberName?: string; active?: boolean }) {
+  const BRAND = useSite().content.brand;
   return (
-    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#18432c_0%,#0f2e1d_55%,#0a2015_100%)] p-7 text-paper shadow-[0_30px_60px_-30px_rgb(15_46_29/0.6)] ring-1 ring-gold/40 sm:p-9">
+    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#14532D_0%,#0F3D2E_55%,#0a2015_100%)] p-7 text-paper shadow-[0_30px_60px_-30px_rgb(15_61_46/0.6)] ring-1 ring-gold/40 sm:p-9">
       {/* fine guilloché-style lines */}
       <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" viewBox="0 0 400 252" preserveAspectRatio="none">
         {Array.from({ length: 14 }, (_, i) => (
