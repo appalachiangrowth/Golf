@@ -1,0 +1,53 @@
+import { Injectable } from '@nestjs/common';
+import { Membership, Prisma, User } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+
+type Db = PrismaService | Prisma.TransactionClient;
+
+export interface UpsertUserInput {
+  phone: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string | null;
+}
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  findByPhone(phone: string, db: Db = this.prisma): Promise<User | null> {
+    return db.user.findUnique({ where: { phone } });
+  }
+
+  /**
+   * Creates the user on first contact, or refreshes name/email when new
+   * values are supplied. The phone number is the identity that joins web
+   * and WhatsApp activity.
+   */
+  upsertByPhone(input: UpsertUserInput, db: Db = this.prisma): Promise<User> {
+    const firstName = input.firstName?.trim() || undefined;
+    const lastName = input.lastName?.trim();
+    const email = input.email?.trim().toLowerCase() || undefined;
+    return db.user.upsert({
+      where: { phone: input.phone },
+      create: {
+        phone: input.phone,
+        firstName: firstName ?? 'Guest',
+        lastName: lastName ?? '',
+        email: email ?? null,
+      },
+      update: {
+        ...(firstName ? { firstName, lastName: lastName ?? '' } : {}),
+        ...(email ? { email } : {}),
+      },
+    });
+  }
+
+  /** An ACTIVE membership whose expiry is still in the future. */
+  getActiveMembership(userId: string, db: Db = this.prisma): Promise<Membership | null> {
+    return db.membership.findFirst({
+      where: { userId, status: 'ACTIVE', expiresAt: { gt: new Date() } },
+      orderBy: { expiresAt: 'desc' },
+    });
+  }
+}

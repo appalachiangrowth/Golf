@@ -1,0 +1,389 @@
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BookingSource, Prisma, Room } from '@prisma/client';
+import { randomUUID } from 'crypto';
+import {
+  CLOSE_HOUR,
+  DURATIONS,
+  LAST_START_HOUR,
+  LATE_CANCELLATION_HOURS,
+  OPEN_HOUR,
+} from '../common/business.constants';
+import { fullName } from '../common/phone.util';
+import { addDays, diffDays, formatHour, isDateKey, nowInZone, zonedTimeToUtc } from '../common/time.util';
+import { BookingWithRelations } from '../common/types';
+import { AppConfigService } from '../config/app-config.service';
+import { PricingService, Quote } from '../pricing/pricing.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { RoomsService } from '../rooms/rooms.service';
+import { UsersService } from '../users/users.service';
+import { NotificationsService } from '../whatsapp/notifications.service';
+
+export type SlotStatus = 'available' | 'booked' | 'past' | 'closing';
+
+export interface CreateBookingInput {
+  roomRef: string;
+  date: string;
+  startHour: number;
+  durationHours: number;
+  clubRental?: boolean;
+  phone: string;
+  firstName?: string;
+  lastName?: string;
+  email?: string;
+  source: BookingSource;
+  /** Send the WhatsApp ticket (the bot sends its own, so it passes false). */
+  notify?: boolean;
+}
+
+const INCLUDE = { room: true, user: true } as const;
+
+@Injectable()
+export class BookingsService {
+  private readonly logger = new Logger(BookingsService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly rooms: RoomsService,
+    private readonly users: UsersService,
+    private readonly pricing: PricingService,
+    private readonly notifications: NotificationsService,
+    private readonly config: AppConfigService,
+  ) {}
+
+  /* ------------------------------------------------------------------ */
+  /* Availability                                                        */
+  /* ------------------------------------------------------------------ */
+
+  today(): string {
+    return nowInZone(this.config.timeZone).dateKey;
+  }
+
+  /** Validates that a date is bookable (not past, within the advance window). */
+  assertBookableDate(date: string) {
+    if (!isDateKey(date)) throw new BadRequestException('date must be a valid YYYY-MM-DD date');
+    const today = this.today();
+    const ahead = diffDays(today, date);
+    if (ahead < 0) throw new BadRequestException('That date has already passed.');
+    if (ahead > this.config.maxAdvanceDays) {
+      throw new BadRequestException(`Bookings open ${this.config.maxAdvanceDays} days in advance.`);
+    }
+  }
+
+  /** Every hour already taken in a room on a date (confirmed bookings only). */
+  async bookedHours(roomId: string, date: string, db: Prisma.TransactionClient | PrismaService = this.prisma): Promise<Set<number>> {
+    const rows = await db.booking.findMany({
+      where: { roomId, bookingDate: date, status: 'CONFIRMED' },
+      select: { startHour: true, durationHours: true },
+    });
+    const taken = new Set<number>();
+    for (const r of rows) for (let h = r.startHour; h < r.startHour + r.durationHours; h++) taken.add(h);
+    return taken;
+  }
+
+  /** Status of a single start hour for a given duration. */
+  slotStatus(date: string, startHour: number, durationHours: number, booked: Set<number>): SlotStatus | 'conflict' {
+    const now = nowInZone(this.config.timeZone);
+    if (date < now.dateKey || (date === now.dateKey && startHour <= now.hour)) return 'past';
+    if (booked.has(startHour)) return 'booked';
+    if (startHour < OPEN_HOUR || startHour > LAST_START_HOUR || startHour + durationHours > CLOSE_HOUR) return 'closing';
+    for (let h = startHour; h < startHour + durationHours; h++) if (booked.has(h)) return 'conflict';
+    return 'available';
+  }
+
+  /** GET /api/availability — hourly slots 10:00 → 22:00 for one room + date. */
+  async availability(roomRef: string, date: string) {
+    this.assertBookableDate(date);
+    const room = await this.rooms.resolve(roomRef);
+    const booked = await this.bookedHours(room.id, date);
+    const slots = [];
+    for (let hour = OPEN_HOUR; hour <= LAST_START_HOUR; hour++) {
+      const status = this.slotStatus(date, hour, 1, booked) as SlotStatus;
+      const maxDuration = DURATIONS.filter((d) => this.slotStatus(date, hour, d, booked) === 'available').reduce((m, d) => Math.max(m, d), 0);
+      slots.push({
+        hour,
+        label: formatHour(hour),
+        available: status === 'available',
+        status,
+        band: this.pricing.rateBand(hour),
+        maxDuration,
+      });
+    }
+    return {
+      room: this.rooms.serialize(room),
+      date,
+      timeZone: this.config.timeZone,
+      openHour: OPEN_HOUR,
+      lastStartHour: LAST_START_HOUR,
+      closeHour: CLOSE_HOUR,
+      bookedHours: [...booked].sort((a, b) => a - b),
+      slots,
+    };
+  }
+
+  /** Start hours that can be booked for at least `minDuration` hours. */
+  async availableStartHours(room: Room, date: string, minDuration = 1): Promise<number[]> {
+    const booked = await this.bookedHours(room.id, date);
+    const out: number[] = [];
+    for (let h = OPEN_HOUR; h <= LAST_START_HOUR; h++) if (this.slotStatus(date, h, minDuration, booked) === 'available') out.push(h);
+    return out;
+  }
+
+  /** Durations (1–3h) that fit from a start hour. */
+  async availableDurations(room: Room, date: string, startHour: number): Promise<number[]> {
+    const booked = await this.bookedHours(room.id, date);
+    return DURATIONS.filter((d) => this.slotStatus(date, startHour, d, booked) === 'available');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Pricing                                                             */
+  /* ------------------------------------------------------------------ */
+
+  async quote(input: { roomRef: string; startHour: number; durationHours: number; clubRental?: boolean; phone?: string }) {
+    const room = await this.rooms.resolve(input.roomRef);
+    let isMember = false;
+    if (input.phone) {
+      const user = await this.users.findByPhone(input.phone);
+      isMember = !!(user && (await this.users.getActiveMembership(user.id)));
+    }
+    const quote = this.pricing.quote({
+      hourlyRate: room.hourlyRate,
+      startHour: input.startHour,
+      durationHours: input.durationHours,
+      clubRental: !!input.clubRental,
+      isMember,
+    });
+    return { room: this.rooms.serialize(room), isMember, ...quote };
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Create                                                              */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Creates a booking atomically. A per-room/per-date advisory lock inside
+   * the transaction serialises concurrent attempts, so two guests (web or
+   * WhatsApp) can never get overlapping hours — the loser receives 409.
+   */
+  async create(input: CreateBookingInput): Promise<{ booking: BookingWithRelations; quote: Quote }> {
+    if (!DURATIONS.includes(input.durationHours as (typeof DURATIONS)[number])) {
+      throw new BadRequestException('Duration must be 1, 2 or 3 hours.');
+    }
+    this.assertBookableDate(input.date);
+    const room = await this.rooms.resolve(input.roomRef);
+
+    const { firstName, lastName } = input;
+
+    const result = await this.prisma.$transaction(
+      async (tx) => {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${room.id}:${input.date}`}))`;
+
+        const booked = await this.bookedHours(room.id, input.date, tx);
+        const status = this.slotStatus(input.date, input.startHour, input.durationHours, booked);
+        if (status === 'booked' || status === 'conflict') {
+          throw new ConflictException('That time was just taken. Please pick another slot.');
+        }
+        if (status === 'past') throw new BadRequestException('That start time has already passed.');
+        if (status === 'closing') {
+          throw new BadRequestException(`Bookings run ${formatHour(OPEN_HOUR)} – ${formatHour(CLOSE_HOUR)}. Please choose an earlier time or shorter duration.`);
+        }
+
+        const existing = await this.users.findByPhone(input.phone, tx);
+        if (!existing && !firstName) throw new BadRequestException('Please add a name for the booking.');
+        const user = await this.users.upsertByPhone({ phone: input.phone, firstName, lastName, email: input.email }, tx);
+        const membership = await this.users.getActiveMembership(user.id, tx);
+
+        const quote = this.pricing.quote({
+          hourlyRate: room.hourlyRate,
+          startHour: input.startHour,
+          durationHours: input.durationHours,
+          clubRental: !!input.clubRental,
+          isMember: !!membership,
+        });
+
+        const draft = await tx.booking.create({
+          data: {
+            bookingCode: `TMP-${randomUUID()}`,
+            userId: user.id,
+            roomId: room.id,
+            bookingDate: input.date,
+            startHour: input.startHour,
+            durationHours: input.durationHours,
+            clubRental: !!input.clubRental,
+            subtotal: quote.subtotal,
+            discountAmount: quote.discountAmount,
+            totalAmount: quote.totalAmount,
+            membershipApplied: quote.membershipApplied,
+            source: input.source,
+          },
+        });
+        const booking = await tx.booking.update({
+          where: { id: draft.id },
+          data: { bookingCode: `LS-${1000 + draft.seq}` },
+          include: INCLUDE,
+        });
+        return { booking, quote };
+      },
+      { timeout: 15_000 },
+    );
+
+    this.logger.log(`Booking ${result.booking.bookingCode} · ${room.slug} ${input.date} ${input.startHour}:00 ×${input.durationHours}h · ${input.source}`);
+    if (input.notify !== false) {
+      this.notifications.background(this.notifications.bookingConfirmed(result.booking), `confirmation ${result.booking.bookingCode}`);
+    }
+    return result;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Read                                                                */
+  /* ------------------------------------------------------------------ */
+
+  /** UTC instant at which a booking starts. */
+  startsAt(b: { bookingDate: string; startHour: number }): Date {
+    return zonedTimeToUtc(b.bookingDate, b.startHour, this.config.timeZone);
+  }
+
+  isUpcoming(b: { bookingDate: string; startHour: number; durationHours: number }): boolean {
+    return zonedTimeToUtc(b.bookingDate, b.startHour + b.durationHours, this.config.timeZone).getTime() > Date.now();
+  }
+
+  /** GET /api/bookings/by-phone */
+  async byPhone(phone: string) {
+    const user = await this.users.findByPhone(phone);
+    if (!user) {
+      return { phone, user: null, membership: null, upcoming: [], past: [], lessons: [] };
+    }
+    const [bookings, membership, lessons] = await Promise.all([
+      this.prisma.booking.findMany({
+        where: { userId: user.id },
+        include: INCLUDE,
+        orderBy: [{ bookingDate: 'asc' }, { startHour: 'asc' }],
+        take: 200,
+      }),
+      this.users.getActiveMembership(user.id),
+      this.prisma.lessonInquiry.findMany({
+        where: { phone, status: { not: 'CANCELLED' } },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+      }),
+    ]);
+    const upcoming = bookings.filter((b) => b.status === 'CONFIRMED' && this.isUpcoming(b));
+    const past = bookings.filter((b) => !upcoming.includes(b)).reverse();
+    return {
+      phone,
+      user: { id: user.id, firstName: user.firstName, lastName: user.lastName, name: fullName(user), email: user.email },
+      membership: membership
+        ? { id: membership.id, planName: membership.planName, status: membership.status, startsAt: membership.startsAt, expiresAt: membership.expiresAt, pricePaid: membership.pricePaid }
+        : null,
+      upcoming: upcoming.map((b) => this.serialize(b)),
+      past: past.map((b) => this.serialize(b)),
+      lessons,
+    };
+  }
+
+  async upcomingForUser(userId: string): Promise<BookingWithRelations[]> {
+    const today = this.today();
+    const rows = await this.prisma.booking.findMany({
+      where: { userId, status: 'CONFIRMED', bookingDate: { gte: today } },
+      include: INCLUDE,
+      orderBy: [{ bookingDate: 'asc' }, { startHour: 'asc' }],
+    });
+    return rows.filter((b) => this.isUpcoming(b));
+  }
+
+  findByCode(bookingCode: string): Promise<BookingWithRelations | null> {
+    return this.prisma.booking.findUnique({ where: { bookingCode: bookingCode.trim().toUpperCase() }, include: INCLUDE });
+  }
+
+  /** Hours remaining until a booking starts (negative once started). */
+  hoursUntilStart(b: { bookingDate: string; startHour: number }): number {
+    return (this.startsAt(b).getTime() - Date.now()) / 3_600_000;
+  }
+
+  isLateCancellation(b: { bookingDate: string; startHour: number }): boolean {
+    return this.hoursUntilStart(b) < LATE_CANCELLATION_HOURS;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Cancel                                                              */
+  /* ------------------------------------------------------------------ */
+
+  /**
+   * Cancels a booking. `phone` must match the booking's owner unless the
+   * call comes from staff (`asAdmin`). Cancellations inside 3 hours of the
+   * start are flagged `isLateCancellation` (1-hour charge may apply).
+   */
+  async cancel(bookingCode: string, opts: { phone?: string; asAdmin?: boolean; notify?: boolean }): Promise<BookingWithRelations> {
+    const booking = await this.findByCode(bookingCode);
+    if (!booking) throw new NotFoundException('Booking not found');
+    if (!opts.asAdmin && booking.user.phone !== opts.phone) {
+      throw new ForbiddenException('This booking belongs to a different WhatsApp number.');
+    }
+    if (booking.status === 'CANCELLED') return booking;
+    if (!opts.asAdmin && this.hoursUntilStart(booking) <= 0) {
+      throw new BadRequestException('This booking has already started and can no longer be cancelled online.');
+    }
+
+    const updated = await this.prisma.booking.update({
+      where: { id: booking.id },
+      data: { status: 'CANCELLED', cancelledAt: new Date(), isLateCancellation: this.isLateCancellation(booking) },
+      include: INCLUDE,
+    });
+    this.logger.log(`Booking ${updated.bookingCode} cancelled${updated.isLateCancellation ? ' (LATE)' : ''}`);
+    if (opts.notify !== false) {
+      this.notifications.background(this.notifications.bookingCancelled(updated), `cancellation ${updated.bookingCode}`);
+    }
+    return updated;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Admin                                                               */
+  /* ------------------------------------------------------------------ */
+
+  async listForDate(date: string) {
+    if (!isDateKey(date)) throw new BadRequestException('date must be YYYY-MM-DD');
+    const rows = await this.prisma.booking.findMany({
+      where: { bookingDate: date },
+      include: INCLUDE,
+      orderBy: [{ room: { sortOrder: 'asc' } }, { startHour: 'asc' }],
+    });
+    return rows.map((b) => this.serialize(b));
+  }
+
+  /** Window [today, today + n] in the business time zone. */
+  dateWindow(days: number): string[] {
+    const today = this.today();
+    return Array.from({ length: days }, (_, i) => addDays(today, i));
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Serialisation                                                       */
+  /* ------------------------------------------------------------------ */
+
+  serialize(b: BookingWithRelations) {
+    return {
+      id: b.id,
+      bookingCode: b.bookingCode,
+      roomId: b.room.id,
+      roomSlug: b.room.slug,
+      roomName: b.room.name,
+      bookingDate: b.bookingDate,
+      startHour: b.startHour,
+      durationHours: b.durationHours,
+      endHour: b.startHour + b.durationHours,
+      clubRental: b.clubRental,
+      subtotal: b.subtotal,
+      discountAmount: b.discountAmount,
+      totalAmount: b.totalAmount,
+      membershipApplied: b.membershipApplied,
+      status: b.status,
+      source: b.source,
+      reminderSent: b.reminderSent,
+      isLateCancellation: b.isLateCancellation,
+      cancelledAt: b.cancelledAt,
+      startsAt: this.startsAt(b).toISOString(),
+      guestName: fullName(b.user),
+      phone: b.user.phone,
+      createdAt: b.createdAt,
+    };
+  }
+}

@@ -1,0 +1,170 @@
+// Lucky Shot Indoor Golf — database schema
+// PostgreSQL (local, VPS or Supabase). Run `npx prisma migrate dev --name init` to create tables.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  // Local / VPS: postgresql://user:pass@localhost:5432/luckyshot
+  // Supabase: use the "Session pooler" or direct connection string (port 5432).
+  url      = env("DATABASE_URL")
+}
+
+/* ------------------------------------------------------------------ */
+/* Enums                                                               */
+/* ------------------------------------------------------------------ */
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+
+enum BookingSource {
+  WEB
+  WHATSAPP
+}
+
+enum MembershipStatus {
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum LessonStatus {
+  NEW
+  CONTACTED
+  CANCELLED
+}
+
+enum WhatsappStep {
+  IDLE
+  SELECT_ROOM
+  SELECT_DATE
+  SELECT_TIME
+  SELECT_DURATION
+  SELECT_CLUBS
+  ASK_NAME
+  CONFIRM_BOOKING
+  MY_BOOKINGS
+  CONFIRM_CANCEL
+}
+
+/* ------------------------------------------------------------------ */
+/* Models                                                              */
+/* ------------------------------------------------------------------ */
+
+model User {
+  id          String       @id @default(uuid()) @db.Uuid
+  firstName   String
+  lastName    String       @default("")
+  /// E.164 WhatsApp number, e.g. +15551234567
+  phone       String       @unique
+  email       String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  bookings    Booking[]
+  memberships Membership[]
+
+  @@index([email])
+}
+
+model Room {
+  id         String    @id @default(uuid()) @db.Uuid
+  /// room-1 | room-2 | room-3
+  slug       String    @unique
+  name       String
+  hourlyRate Int
+  minPlayers Int       @default(1)
+  maxPlayers Int       @default(1)
+  features   String[]
+  isActive   Boolean   @default(true)
+  sortOrder  Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  bookings   Booking[]
+}
+
+model Booking {
+  id                 String        @id @default(uuid()) @db.Uuid
+  /// Internal running number used to build bookingCode (LS-1001, LS-1002 …)
+  seq                Int           @unique @default(autoincrement())
+  /// Public code shown to guests, e.g. LS-1042
+  bookingCode        String        @unique
+  userId             String        @db.Uuid
+  roomId             String        @db.Uuid
+  /// Local business date, YYYY-MM-DD
+  bookingDate        String        @db.VarChar(10)
+  /// 24h start hour (0–23) in the business time zone
+  startHour          Int
+  durationHours      Int
+  clubRental         Boolean       @default(false)
+  /// Whole dollars
+  subtotal           Int
+  discountAmount     Int           @default(0)
+  totalAmount        Int
+  membershipApplied  Boolean       @default(false)
+  status             BookingStatus @default(CONFIRMED)
+  source             BookingSource @default(WEB)
+  reminderSent       Boolean       @default(false)
+  /// True when cancelled less than 3 hours before start (1-hour charge may apply)
+  isLateCancellation Boolean       @default(false)
+  cancelledAt        DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room Room @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([roomId, bookingDate, status])
+  @@index([userId, bookingDate])
+  @@index([status, reminderSent, bookingDate])
+}
+
+model Membership {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  planName  String           @default("Annual Club Membership")
+  pricePaid Int              @default(500)
+  startsAt  DateTime         @default(now())
+  expiresAt DateTime
+  status    MembershipStatus @default(ACTIVE)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, expiresAt])
+}
+
+model LessonInquiry {
+  id            String       @id @default(uuid()) @db.Uuid
+  firstName     String
+  lastName      String       @default("")
+  email         String
+  phone         String?
+  packageTitle  String
+  /// Optional package id from the website (e.g. private-10)
+  packageId     String?
+  preferredDate String?      @db.VarChar(10)
+  preferredTime String?
+  skillLevel    String?
+  notes         String?
+  status        LessonStatus @default(NEW)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([phone])
+  @@index([email])
+  @@index([status, createdAt])
+}
+
+model WhatsappSession {
+  id        String       @id @default(uuid()) @db.Uuid
+  phone     String       @unique
+  step      WhatsappStep @default(IDLE)
+  payload   Json         @default("{}")
+  expiresAt DateTime
+  updatedAt DateTime     @updatedAt
+}
