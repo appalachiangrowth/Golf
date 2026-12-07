@@ -5,7 +5,7 @@ import { IsBoolean, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches,
 import { AdminAuthGuard, CurrentUser } from '../auth/auth.guards';
 import { AdminCreateUserDto, AdminUpdateUserDto } from '../auth/dto';
 import { BookingsService } from '../bookings/bookings.service';
-import { DURATIONS } from '../common/business.constants';
+import { MAX_DURATION_HOURS, MIN_DURATION_HOURS } from '../common/business.constants';
 import { splitName } from '../common/phone.util';
 import { nowInZone } from '../common/time.util';
 import { AppConfigService } from '../config/app-config.service';
@@ -64,7 +64,8 @@ class WalkInBookingDto {
 
   @Type(() => Number)
   @IsInt()
-  @IsIn([...DURATIONS], { message: 'durationHours must be 1, 2 or 3' })
+  @Min(MIN_DURATION_HOURS)
+  @Max(MAX_DURATION_HOURS)
   durationHours: number;
 
   @IsOptional()
@@ -91,11 +92,6 @@ class WalkInBookingDto {
   @IsOptional()
   @IsIn(['WALK_IN', 'WEB'])
   source?: 'WALK_IN' | 'WEB';
-}
-
-class RoomUpdateDto {
-  @IsBoolean()
-  isActive: boolean;
 }
 
 class AdminMembershipDto {
@@ -194,23 +190,6 @@ export class AdminController {
   @HttpCode(200)
   async cancelBooking(@Param('code') code: string) {
     return this.bookings.serialize(await this.bookings.cancel(code, { asAdmin: true }));
-  }
-
-  /* ---------------- Rooms ---------------- */
-
-  /** GET /api/admin/rooms — all rooms, including inactive ones */
-  @Get('rooms')
-  async listRooms() {
-    const rooms = await this.prisma.room.findMany({ orderBy: [{ sortOrder: 'asc' }, { hourlyRate: 'asc' }] });
-    return rooms.map((r) => this.rooms.serialize(r));
-  }
-
-  /** PATCH /api/admin/rooms/:id  { isActive } — take a room offline / back online */
-  @Patch('rooms/:id')
-  @HttpCode(200)
-  async toggleRoom(@Param('id', new ParseUUIDPipe()) id: string, @Body() dto: RoomUpdateDto) {
-    const room = await this.prisma.room.update({ where: { id }, data: { isActive: dto.isActive } });
-    return this.rooms.serialize(room);
   }
 
   /* ---------------- Memberships ---------------- */

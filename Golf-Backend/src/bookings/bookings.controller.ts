@@ -55,7 +55,7 @@ export class BookingsController {
     return this.bookings.byPhone(q.phone);
   }
 
-  /** PATCH /api/bookings/LS-1042/cancel  { phone } */
+  /** PATCH /api/bookings/SGZ-1042/cancel  { phone } */
   @Patch(':bookingCode/cancel')
   async cancel(@Param('bookingCode') code: string, @Body() dto: CancelBookingDto) {
     const booking = await this.bookings.cancel(code, { phone: dto.phone });

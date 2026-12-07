@@ -1,7 +1,7 @@
 {
-  "name": "lucky-shot-api",
+  "name": "salem-golf-zone-api",
   "version": "1.0.0",
-  "description": "Lucky Shot Indoor Golf — booking API + WhatsApp Cloud API bot (NestJS, Prisma, PostgreSQL)",
+  "description": "Salem Golf Zone — booking API, CMS + WhatsApp Cloud API bot (NestJS, Prisma, PostgreSQL)",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -44,6 +44,7 @@
     "@types/bcrypt": "^6.0.0",
     "@types/express": "^5.0.3",
     "@types/jest": "^30.0.0",
+    "@types/multer": "^2.3.0",
     "@types/node": "^22.15.3",
     "jest": "^30.1.3",
     "prisma": "^6.19.0",

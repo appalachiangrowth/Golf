@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
-import { Trash, WhatsApp, X } from "@/components/ui/Icons";
+import { Mail, Phone, Trash, WhatsApp, X } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import {
@@ -30,7 +30,7 @@ export default function MyBookingsDrawer() {
   const [lookup, setLookup] = useState("");
   const [lookupError, setLookupError] = useState<string | null>(null);
   const phone = session?.phone;
-  const { bays: BAYS, content, plan: sitePlan } = useSite();
+  const { bays: BAYS, content, plan: sitePlan, contactInfo: ci } = useSite();
   const BRAND = content.brand;
   const LESSON_PACKAGES = content.lessons.packages;
   const whatsappUrl = whatsappBookingUrl(content.contact.whatsappNumber);
@@ -287,6 +287,21 @@ export default function MyBookingsDrawer() {
                 >
                   <WhatsApp className="h-4 w-4 text-forest" /> Book via WhatsApp
                 </a>
+              )}
+              {(ci.phoneHref || ci.emailHref) && (
+                <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[12.5px] text-mute">
+                  <span>Need to change a booking?</span>
+                  {ci.phoneHref && (
+                    <a href={ci.phoneHref} className="inline-flex items-center gap-1.5 text-ink hover:text-forest">
+                      <Phone className="h-3.5 w-3.5" /> {ci.phone}
+                    </a>
+                  )}
+                  {ci.emailHref && (
+                    <a href={ci.emailHref} className="inline-flex items-center gap-1.5 text-ink hover:text-forest">
+                      <Mail className="h-3.5 w-3.5" /> {ci.email}
+                    </a>
+                  )}
+                </p>
               )}
             </div>
           </motion.aside>

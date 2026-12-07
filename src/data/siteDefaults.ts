@@ -131,10 +131,12 @@ export const DEFAULT_CONTENT = {
   },
 
   contact: {
-    address: "",
-    mapUrl: "",
-    phone: "",
-    email: "",
+    /** Business contact details — header, footer, Visit section, booking confirmations and WhatsApp messages. */
+    address: "200 E 4th St, Salem, VA 24153",
+    /** Optional — when empty a Google Maps link is built from the address. */
+    mapUrl: "https://www.google.com/maps/search/?api=1&query=200%20E%204th%20St%2C%20Salem%2C%20VA%2024153",
+    phone: "(540) 378-6402",
+    email: "info@salemgolfzone.com",
     /** digits with country code, e.g. 15551234567 — powers "Book via WhatsApp" */
     whatsappNumber: "",
     socials: { instagram: "", facebook: "", tiktok: "", youtube: "", x: "" },

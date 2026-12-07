@@ -1,6 +1,6 @@
-# Lucky Shot Indoor Golf — API
+# Salem Golf Zone — API
 
-NestJS + Prisma + PostgreSQL backend for the Lucky Shot website (`../Golf`) and the WhatsApp booking assistant (Meta WhatsApp Cloud API, Graph API v21.0).
+NestJS + Prisma + PostgreSQL backend for the Salem Golf Zone website (`../Golf`) and the WhatsApp booking assistant (Meta WhatsApp Cloud API, Graph API v21.0).
 
 - Web and WhatsApp bookings share one database and one pricing engine. The guest's **WhatsApp number** links their bookings and membership across both.
 - Double-booking is impossible. Each booking is created inside a PostgreSQL transaction that holds an advisory lock for that room and date. If two guests reach for the same hour at once, one gets `409 Conflict`.
@@ -15,7 +15,7 @@ NestJS + Prisma + PostgreSQL backend for the Lucky Shot website (`../Golf`) and 
 You need **Node 20+** and **PostgreSQL 14+**. On your own machine you can install PostgreSQL from postgresql.org, or run it in Docker:
 
 ```bash
-docker run -d --name luckyshot-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=luckyshot -p 5432:5432 postgres:16
+docker run -d --name salemgolfzone-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=salemgolfzone -p 5432:5432 postgres:16
 ```
 
 Then:
@@ -61,6 +61,7 @@ Other commands: `npm test` (pricing unit tests), `npx prisma studio` (browse the
 | `JWT_SECRET` | Long random string used to sign login tokens. Required in production. In development a temporary one is generated, which signs everyone out on restart. |
 | `JWT_EXPIRES_IN` | How long a sign-in lasts (default `7d`). |
 | `ADMIN_USERNAME` · `ADMIN_EMAIL` · `ADMIN_PASSWORD` | The first admin account. `npx prisma db seed` creates it, and re-running the seed resets its password to `ADMIN_PASSWORD`. |
+| `UPLOAD_DIR` | Where Admin Panel uploads are stored (default `uploads`) and served from at `/uploads/`. |
 | `TRUST_PROXY` | Set to `true` behind Nginx or Cloudflare. |
 
 ---
@@ -105,6 +106,45 @@ Passwords are hashed with bcrypt (12 rounds). Login and registration are limited
 Errors use Nest's standard shape: `{ statusCode, message, error }`.
 
 ---
+
+## 3b. Admin Panel CMS (website content & business settings)
+
+Everything a manager edits in the Admin Panel is stored in PostgreSQL. The website reads it from `GET /api/content` on every page load, so saved changes appear on the next refresh, with no redeploy.
+
+**Content sections:** each one is stored as a JSON row in the `SiteContent` table and validated on save.
+
+| Section | What it controls |
+|---|---|
+| `brand` | Business name, logo wordmark, tagline, booking button label, SEO title and description |
+| `hero` | Home hero eyebrow, headline, subheadline, button labels and link, background video or image, highlight pills |
+| `about`, `highlights` | Story paragraphs, stats and photo, plus the "Why choose us" cards |
+| `games` | Games page copy and the extra-time note |
+| `membership` | Plan name, **price**, term, guests per member, **hourly member discounts**, perks and benefits |
+| `lessons` | Game Analysis copy, price groups, bookable packages, skill levels and preferred times |
+| `contact`, `hours` | **Business phone, email and street address** (defaults: (540) 378-6402 · info@salemgolfzone.com · 200 E 4th St, Salem, VA 24153), map link, WhatsApp booking number, social links, newsletter text, and **opening hours per day** |
+| `faq`, `policies` | FAQ items in any order, cancellation policy, club-rental note (`{fee}` is replaced with the fee), extra policies |
+| `pricing` | **Club rental fee** and the hours at which the Standard and Peak bands start |
+
+**These settings drive the booking engine, not just the text:**
+- **Opening hours** decide which start times can be booked on the web, on WhatsApp and for walk-ins. Closed days can't be booked at all.
+- **Band start hours**, **member discounts** and the **club fee** are used by `PricingService` for every quote and booking.
+- **Membership price and plan name** apply to new activations.
+- **Brand name and policy text** appear in every WhatsApp message, and the **business address, phone and email** are added to the end of each confirmation, cancellation, reminder, lesson and membership message. A customer who sends the bot *Contact* gets the address, phone, email, map link and opening hours.
+- **Phone numbers:** saved US numbers are tidied to `(540) 378-6402`, and website links dial `tel:+15403786402`. The data migration `20261207190000_business_contact` and the seed fill the default contact details only where those fields are empty.
+
+**Rooms:** `Room` now has `description`, `imageUrl`, `peakRate` (an optional price per hour from the peak start hour), and `minDurationHours` / `maxDurationHours` (each 1–6). Admins can add rooms, edit them, and enable or disable them. A disabled room disappears from public booking, and its existing bookings are kept.
+
+**Media uploads:** `POST /api/admin/uploads` accepts JPG, PNG, WebP, GIF or AVIF images up to 8 MB, and MP4 or WebM videos up to 60 MB. Files are saved in `UPLOAD_DIR` (default `./uploads`) and served at `/uploads/…`. On a VPS, keep this folder when you redeploy and include it in your backups.
+
+**Seeding never overwrites edits:** `npx prisma db seed` only creates rooms and content sections that are missing.
+
+**Booking codes:** new bookings get `SGZ-1001`-style codes. Older bookings keep their `LS-` codes, and the WhatsApp bot accepts both.
+
+**Admin endpoints added in this release** (all require an `ADMIN` JWT):
+- `GET /admin/content` · `PUT /admin/content/:key` · `POST /admin/content/:key/reset`
+- `GET /admin/rooms` · `POST /admin/rooms` · `PATCH /admin/rooms/:id`
+- `POST /admin/uploads`
+- `GET /admin/system` (WhatsApp connection status, with no secrets) · `POST /admin/whatsapp/test { phone }`
 
 ## 4. WhatsApp booking assistant
 
@@ -165,7 +205,7 @@ Create these templates (category *Utility*) in WhatsApp Manager, then put their 
 
 Example body for *booking_confirmed*:
 
-> Hi {{1}}, your Lucky Shot booking {{2}} is confirmed: {{3}}, {{4}} at {{5}}. Total {{6}}. We reserve the right to charge for 1 hour if the reservation is not canceled 3 hours prior to starting time.
+> Hi {{1}}, your Salem Golf Zone booking {{2}} is confirmed: {{3}}, {{4}} at {{5}}. Total {{6}}. We reserve the right to charge for 1 hour if the reservation is not canceled 3 hours prior to starting time.
 
 ---
 
@@ -191,7 +231,7 @@ pm2 save
 pm2 startup
 ```
 
-Put Nginx (or Caddy) in front of both apps with HTTPS. Route `luckyshot.com` to `:3000` and `api.luckyshot.com` to `:4000`, and set `TRUST_PROXY=true`.
+Put Nginx (or Caddy) in front of both apps with HTTPS. Route `salemgolfzone.com` to `:3000` and `api.salemgolfzone.com` to `:4000`, and set `TRUST_PROXY=true`.
 
 Run the API as a **single instance**. The reminder job is safe across instances, but the bot's per-guest message ordering is held in memory.
 
@@ -211,6 +251,7 @@ src/
   lessons/           inquiries
   whatsapp/          Graph API client, notifications, webhook, bot, reminders cron
   auth/              register / login / me, JWT + AdminAuthGuard
-  admin/             Admin Panel API (overview, bookings, walk-ins, rooms, memberships, lessons, users)
+  content/           CMS defaults, validation schema, SettingsService, GET /content
+  admin/             Admin Panel API (overview, bookings, walk-ins, rooms, CMS, uploads, memberships, lessons, users, WhatsApp)
   health/            GET /health
 ```

@@ -12,7 +12,9 @@ async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
   if (config.trustProxy) app.set('trust proxy', 1);
-  app.use(helmet());
+  // images uploaded in the Admin Panel are shown on the website (another origin)
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+  app.useStaticAssets(config.uploadDir, { prefix: '/uploads/', maxAge: '30d', index: false });
   app.setGlobalPrefix('api');
   app.enableCors({
     origin: (origin, cb) => {
@@ -20,7 +22,7 @@ async function bootstrap() {
       if (!origin || config.corsOrigins.includes(origin.replace(/\/$/, ''))) return cb(null, true);
       return cb(new Error(`Origin ${origin} not allowed by CORS`), false);
     },
-    methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
     maxAge: 600,
   });
@@ -35,7 +37,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(config.port, '0.0.0.0');
-  logger.log(`Lucky Shot API listening on http://localhost:${config.port}/api`);
+  logger.log(`Salem Golf Zone API listening on http://localhost:${config.port}/api`);
   logger.log(`Business time zone: ${config.timeZone} · CORS: ${config.corsOrigins.join(', ')}`);
   logger.log(`WhatsApp: ${config.whatsappConfigured ? 'configured' : 'DEV MODE — messages are logged, not sent'}`);
 }

@@ -50,6 +50,12 @@ export class AppConfigService {
     return this.str('NODE_ENV') === 'production';
   }
 
+  /** Folder for images/videos uploaded in the Admin Panel (served at /uploads). */
+  get uploadDir(): string {
+    const dir = this.str('UPLOAD_DIR', 'uploads');
+    return require('path').resolve(process.cwd(), dir);
+  }
+
   get trustProxy(): boolean {
     return ['1', 'true', 'yes'].includes(this.str('TRUST_PROXY', 'false').toLowerCase());
   }

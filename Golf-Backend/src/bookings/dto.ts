@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
-import { DURATIONS } from '../common/business.constants';
+import { IsBoolean, IsEmail, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { MAX_DURATION_HOURS, MIN_DURATION_HOURS } from '../common/business.constants';
 import { DATE_KEY_PATTERN, IsWhatsappPhone, Trim } from '../common/validators';
 
 export class AvailabilityQueryDto {
@@ -24,7 +24,8 @@ export class QuoteDto {
 
   @Type(() => Number)
   @IsInt()
-  @IsIn([...DURATIONS], { message: 'durationHours must be 1, 2 or 3' })
+  @Min(MIN_DURATION_HOURS)
+  @Max(MAX_DURATION_HOURS, { message: `durationHours must be ${MIN_DURATION_HOURS}–${MAX_DURATION_HOURS}` })
   durationHours: number;
 
   @IsOptional()
@@ -53,7 +54,8 @@ export class CreateBookingDto {
 
   @Type(() => Number)
   @IsInt()
-  @IsIn([...DURATIONS], { message: 'durationHours must be 1, 2 or 3' })
+  @Min(MIN_DURATION_HOURS)
+  @Max(MAX_DURATION_HOURS, { message: `durationHours must be ${MIN_DURATION_HOURS}–${MAX_DURATION_HOURS}` })
   durationHours: number;
 
   @IsOptional()

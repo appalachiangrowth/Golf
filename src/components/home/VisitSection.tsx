@@ -13,7 +13,7 @@ import { whatsappBookingUrl } from "@/services/loungeStorage";
 
 /** FAQ accordion + "Visit us" card (address, hours, contact) — all edited in the Admin Panel. */
 export default function VisitSection() {
-  const { content } = useSite();
+  const { content, contactInfo: ci } = useSite();
   const { openBooking } = useLounge();
   const { faq, contact, hours, brand } = content;
   const [open, setOpen] = useState<number | null>(0);
@@ -70,32 +70,34 @@ export default function VisitSection() {
               <p className="text-[11px] font-semibold tracking-[0.24em] text-gold uppercase">Visit {brand.name}</p>
               <h3 className="display mt-3 text-3xl">Plan your visit</h3>
               <ul className="mt-7 space-y-4 text-sm text-white/80">
-                {contact.address && (
+                {ci.address && (
                   <li className="flex gap-3">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
                     <span className="whitespace-pre-line">
-                      {contact.address}
-                      {contact.mapUrl && (
-                        <a href={contact.mapUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block text-gold underline underline-offset-4 hover:text-paper">
-                          Get directions
-                        </a>
-                      )}
+                      {ci.address}
+                      <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="mt-1 block text-gold underline underline-offset-4 hover:text-paper">
+                        Get directions
+                      </a>
                     </span>
                   </li>
                 )}
-                {contact.phone && (
+                {ci.phone && (
                   <li className="flex gap-3">
                     <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="hover:text-paper">
-                      {contact.phone}
-                    </a>
+                    {ci.phoneHref ? (
+                      <a href={ci.phoneHref} className="hover:text-paper">
+                        {ci.phone}
+                      </a>
+                    ) : (
+                      <span>{ci.phone}</span>
+                    )}
                   </li>
                 )}
-                {contact.email && (
+                {ci.email && (
                   <li className="flex gap-3">
                     <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                    <a href={`mailto:${contact.email}`} className="hover:text-paper">
-                      {contact.email}
+                    <a href={ci.emailHref} className="break-all hover:text-paper">
+                      {ci.email}
                     </a>
                   </li>
                 )}
@@ -127,6 +129,14 @@ export default function VisitSection() {
                   className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-white/25 px-5 text-sm font-medium text-paper transition hover:bg-white/10"
                 >
                   <WhatsApp className="h-4 w-4 text-gold" /> WhatsApp
+                </a>
+              )}
+              {!wa && ci.phoneHref && (
+                <a
+                  href={ci.phoneHref}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border border-white/25 px-5 text-sm font-medium text-paper transition hover:bg-white/10"
+                >
+                  <Phone className="h-4 w-4 text-gold" /> Call us
                 </a>
               )}
             </div>

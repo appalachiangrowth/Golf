@@ -1,6 +1,6 @@
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Room } from '@prisma/client';
-import { BRAND_NAME, CANCELLATION_POLICY, CLUB_RENTAL_FEE, MEMBER_HOURLY_DISCOUNT } from '../common/business.constants';
+import { SettingsService } from '../content/settings.service';
 import { fullName, maskPhone, splitName } from '../common/phone.util';
 import { addDays, diffDays, formatDateLong, formatDateShort, formatHour, formatTimeRange, isDateKey } from '../common/time.util';
 import { AppConfigService } from '../config/app-config.service';
@@ -21,6 +21,7 @@ export type BotInput =
 const GREETINGS = new Set(['hi', 'hii', 'hey', 'hello', 'hola', 'menu', 'start', 'book', 'booking', 'help', 'main menu', 'salam', 'assalamualaikum']);
 const MY_BOOKINGS = new Set(['my bookings', 'bookings', 'my booking', 'status']);
 const MEMBERSHIP = new Set(['membership', 'member', 'membership info', 'vip']);
+const CONTACT = new Set(['contact', 'contact us', 'location', 'address', 'directions', 'where', 'where are you', 'phone', 'call', 'email', 'hours', 'opening hours', 'timings', 'open']);
 const STOP = new Set(['cancel', 'stop', 'reset', 'restart', 'quit', 'exit']);
 
 const DAYS_SHOWN = 7;
@@ -44,7 +45,12 @@ export class WhatsappBotService {
     private readonly users: UsersService,
     private readonly pricing: PricingService,
     private readonly config: AppConfigService,
+    private readonly settings: SettingsService,
   ) {}
+
+  private get s() {
+    return this.settings.all();
+  }
 
   async handle(phone: string, profileName: string | undefined, input: BotInput): Promise<void> {
     try {
@@ -131,7 +137,8 @@ export class WhatsappBotService {
     if (session.step === 'ASK_NAME' && !GREETINGS.has(t)) return this.onName(phone, payload, text);
     if (MY_BOOKINGS.has(t)) return this.myBookings(phone);
     if (MEMBERSHIP.has(t)) return this.membershipInfo(phone);
-    if (/^ls-\d+$/i.test(t)) return this.onCancelSelect(phone, t.toUpperCase());
+    if (CONTACT.has(t)) return this.contactInfo(phone);
+    if (/^(sgz|ls)-\d+$/i.test(t)) return this.onCancelSelect(phone, t.toUpperCase());
     if (GREETINGS.has(t) || session.step === 'IDLE') return this.mainMenu(phone, payload);
 
     await this.wa.sendButtons(phone, 'Please choose one of the options above, or start again below.', [
@@ -154,7 +161,7 @@ export class WhatsappBotService {
     const first = user && user.firstName !== 'Guest' ? user.firstName : payload.profileName ? splitName(payload.profileName).firstName : '';
     await this.wa.sendButtons(
       phone,
-      `Welcome to *${BRAND_NAME}* Indoor Golf${first ? `, ${first}` : ''}.\n\nBook a simulator room in under a minute, check your bookings, or learn about our membership.`,
+      `Welcome to *${this.s.brand.name}*${first ? `, ${first}` : ''}.\n\nBook a simulator room in under a minute, check your bookings, or learn about our membership.\n\nReply *Contact* for our address, phone and opening hours.`,
       this.menuButtons(),
       { footer: 'Play, Improve, Conquer!' },
     );
@@ -174,7 +181,7 @@ export class WhatsappBotService {
     await this.sessions.save(phone, 'SELECT_ROOM', { profileName: payload.profileName });
     await this.wa.sendList(
       phone,
-      'Choose your simulator room. Every room includes an 18 hole game.',
+      'Choose your simulator room.',
       'Choose Room',
       [
         {
@@ -182,7 +189,7 @@ export class WhatsappBotService {
           rows: rooms.map((r) => ({
             id: `room:${r.slug}`,
             title: `${r.name.replace('Simulator ', '')} — $${r.hourlyRate}/hr`,
-            description: r.features.filter((f) => f.length < 30).join(' · '),
+            description: (r.description || r.features.filter((f) => f.length < 30).join(' · ')).slice(0, 72),
           })),
         },
       ],
@@ -268,7 +275,7 @@ export class WhatsappBotService {
       return {
         id: `time:${h}`,
         title: formatHour(h),
-        description: `${this.pricing.bandLabel(h)} · up to ${hrs(maxDur)} · members −$${MEMBER_HOURLY_DISCOUNT[band]}/hr`,
+        description: `${this.pricing.bandLabel(h)} · up to ${hrs(maxDur)} · members −$${this.pricing.memberDiscount(band)}/hr`,
       };
     });
     if (!fitsOnePage && p < pages - 1) rows.push({ id: `times:${p + 1}`, title: 'Later times →', description: 'See more start times' });
@@ -295,23 +302,29 @@ export class WhatsappBotService {
     await this.sessions.save(phone, 'SELECT_DURATION', next);
     await this.wa.sendButtons(
       phone,
-      `*${room.name}*\n${formatDateLong(payload.date)} at ${formatHour(hour)}\n\nHow long would you like to play? ($${room.hourlyRate} per hour)`,
-      durations.map((d) => ({ id: `dur:${d}`, title: d === 1 ? '1 Hour' : `${d} Hours` })),
+      `*${room.name}*\n${formatDateLong(payload.date)} at ${formatHour(hour)}\n\nHow long would you like to play? ($${room.hourlyRate} per hour${room.peakRate && room.peakRate !== room.hourlyRate ? `, $${room.peakRate} at peak` : ''})`,
+      durations.slice(0, 3).map((d) => ({ id: `dur:${d}`, title: d === 1 ? '1 Hour' : `${d} Hours` })),
     );
+    if (durations.length > 3) {
+      await this.wa.sendList(phone, 'Longer sessions are available too:', 'More lengths', [
+        { title: 'Session length', rows: durations.slice(3).map((d) => ({ id: `dur:${d}`, title: `${d} Hours` })) },
+      ]);
+    }
   }
 
   private async onDuration(phone: string, payload: BotPayload, duration: number) {
     const room = await this.getRoom(payload.roomSlug);
     if (!room || !payload.date || payload.startHour === undefined) return this.startBooking(phone, payload);
     const durations = await this.bookings.availableDurations(room, payload.date, payload.startHour);
-    if (!durations.includes(duration as 1 | 2 | 3)) {
+    if (!durations.includes(duration)) {
       await this.wa.sendText(phone, 'That length is no longer available from this start time.');
       return this.onTime(phone, payload, payload.startHour);
     }
     await this.sessions.save(phone, 'SELECT_CLUBS', { ...payload, durationHours: duration });
-    await this.wa.sendButtons(phone, `You may bring your own clubs or rent ours for $${CLUB_RENTAL_FEE}.`, [
+    const fee = this.settings.clubRentalFee;
+    await this.wa.sendButtons(phone, `${this.settings.clubRentalText()}.`, [
       { id: 'clubs:own', title: 'Bring Own ($0)' },
-      { id: 'clubs:rent', title: `Rent Clubs (+$${CLUB_RENTAL_FEE})` },
+      { id: 'clubs:rent', title: `Rent Clubs (+$${fee})` },
     ]);
   }
 
@@ -368,11 +381,13 @@ export class WhatsappBotService {
       `*Time:* ${formatTimeRange(payload.startHour!, payload.durationHours!)} (${hrs(payload.durationHours!)})`,
       `*Name:* ${`${payload.firstName ?? ''} ${payload.lastName ?? ''}`.trim()}`,
       '',
-      `Room: ${msg.usd(quote.hourlyRate)} × ${hrs(quote.durationHours)} = ${msg.usd(quote.roomSubtotal)}`,
+      quote.peakRate !== quote.hourlyRate && quote.peakHours > 0
+        ? `Room: ${hrs(quote.durationHours)} (${quote.peakHours} at peak) = ${msg.usd(quote.roomSubtotal)}`
+        : `Room: ${msg.usd(quote.hourlyRate)} × ${hrs(quote.durationHours)} = ${msg.usd(quote.roomSubtotal)}`,
       payload.clubRental ? `Club rental: +${msg.usd(quote.clubRental)}` : 'Clubs: bringing my own',
     ];
     if (quote.discountAmount > 0) lines.push(`Member discount: −${msg.usd(quote.discountAmount)} ✨`);
-    lines.push(`*Total: ${msg.usd(quote.totalAmount)}*`, '', `_${CANCELLATION_POLICY}_`);
+    lines.push(`*Total: ${msg.usd(quote.totalAmount)}*`, '', `_${this.settings.cancellationPolicy}_`);
     await this.wa.sendButtons(phone, lines.join('\n'), [
       { id: 'confirm:yes', title: 'Confirm Booking' },
       { id: 'confirm:no', title: 'Cancel' },
@@ -397,7 +412,7 @@ export class WhatsappBotService {
         notify: false,
       });
       await this.sessions.save(phone, 'IDLE', { profileName: payload.profileName });
-      await this.wa.sendText(phone, msg.bookingTicket(booking));
+      await this.wa.sendText(phone, msg.bookingTicket(this.s, booking));
     } catch (err) {
       if (err instanceof ConflictException) {
         await this.wa.sendText(phone, 'Sorry — that slot was just booked by someone else. Here are the times still open:');
@@ -470,7 +485,7 @@ export class WhatsappBotService {
       `${booking.room.name}`,
       `${formatDateLong(booking.bookingDate)} · ${formatTimeRange(booking.startHour, booking.durationHours)}`,
     ];
-    if (late) lines.push('', `⚠️ This is less than 3 hours before your start time. ${CANCELLATION_POLICY}`);
+    if (late) lines.push('', `⚠️ This is less than 3 hours before your start time. ${this.settings.cancellationPolicy}`);
     await this.wa.sendButtons(phone, lines.join('\n'), [
       { id: `cancelok:${booking.bookingCode}`, title: 'Yes, Cancel' },
       { id: 'cancelkeep', title: 'Keep Booking' },
@@ -481,7 +496,7 @@ export class WhatsappBotService {
     try {
       const booking = await this.bookings.cancel(code, { phone, notify: false });
       await this.sessions.reset(phone);
-      await this.wa.sendText(phone, msg.cancellationReceipt(booking));
+      await this.wa.sendText(phone, msg.cancellationReceipt(this.s, booking));
     } catch (err) {
       if (err instanceof NotFoundException || err instanceof ForbiddenException || err instanceof BadRequestException) {
         await this.sessions.reset(phone);
@@ -496,12 +511,20 @@ export class WhatsappBotService {
   /* Membership                                                          */
   /* ------------------------------------------------------------------ */
 
+  private async contactInfo(phone: string) {
+    await this.sessions.reset(phone);
+    await this.wa.sendButtons(phone, msg.contactInfo(this.s), [
+      { id: 'menu:book', title: 'Book a Room' },
+      { id: 'menu:main', title: 'Main Menu' },
+    ]);
+  }
+
   private async membershipInfo(phone: string) {
     const user = await this.users.findByPhone(phone);
     const active = user ? await this.users.getActiveMembership(user.id) : null;
     await this.sessions.reset(phone);
     const greeting = user && active ? `${fullName(user)}\n\n` : '';
-    await this.wa.sendButtons(phone, greeting + msg.membershipInfo(active, this.config.frontendUrl), [
+    await this.wa.sendButtons(phone, greeting + msg.membershipInfo(this.s, active, this.config.frontendUrl), [
       { id: 'menu:book', title: 'Book a Room' },
       { id: 'menu:main', title: 'Main Menu' },
     ]);

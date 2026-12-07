@@ -20,14 +20,14 @@ const SOCIAL_LABEL: Record<string, string> = { instagram: "Instagram", facebook:
 
 export default function Footer() {
   const { openBooking } = useLounge();
-  const { content } = useSite();
+  const { content, contactInfo: ci } = useSite();
   const pathname = usePathname() ?? "/";
   // The Admin Panel is a workspace — no marketing footer there
   if (pathname.startsWith("/admin")) return null;
 
   const { brand, games, contact, hours } = content;
   const socials = Object.entries(contact.socials).filter(([, url]) => !!url);
-  const hasContact = contact.address || contact.phone || contact.email;
+  const hasContact = ci.hasAny;
 
   return (
     <footer className="mt-28 bg-forest text-paper">
@@ -47,31 +47,31 @@ export default function Footer() {
             <p className="mt-5 text-sm text-white/60">{brand.tagline}</p>
             {hasContact && (
               <ul className="mt-7 space-y-3 text-sm text-white/75">
-                {contact.address && (
+                {ci.address && (
                   <li className="flex gap-3">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                    {contact.mapUrl ? (
-                      <a href={contact.mapUrl} target="_blank" rel="noopener noreferrer" className="whitespace-pre-line transition hover:text-paper">
-                        {contact.address}
-                      </a>
-                    ) : (
-                      <span className="whitespace-pre-line">{contact.address}</span>
-                    )}
-                  </li>
-                )}
-                {contact.phone && (
-                  <li className="flex gap-3">
-                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                    <a href={`tel:${contact.phone.replace(/[^\d+]/g, "")}`} className="transition hover:text-paper">
-                      {contact.phone}
+                    <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="whitespace-pre-line transition hover:text-paper" aria-label={`Directions to ${ci.addressLine}`}>
+                      {ci.address}
                     </a>
                   </li>
                 )}
-                {contact.email && (
+                {ci.phone && (
+                  <li className="flex gap-3">
+                    <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                    {ci.phoneHref ? (
+                      <a href={ci.phoneHref} className="transition hover:text-paper">
+                        {ci.phone}
+                      </a>
+                    ) : (
+                      <span>{ci.phone}</span>
+                    )}
+                  </li>
+                )}
+                {ci.email && (
                   <li className="flex gap-3">
                     <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                    <a href={`mailto:${contact.email}`} className="transition hover:text-paper">
-                      {contact.email}
+                    <a href={ci.emailHref} className="break-all transition hover:text-paper">
+                      {ci.email}
                     </a>
                   </li>
                 )}

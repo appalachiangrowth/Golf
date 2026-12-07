@@ -1,4 +1,4 @@
-// Lucky Shot Indoor Golf — database schema
+// Salem Golf Zone — database schema
 // PostgreSQL (local, VPS or Supabase). Run `npx prisma migrate dev --name init` to create tables.
 
 generator client {
@@ -7,7 +7,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // Local / VPS: postgresql://user:pass@localhost:5432/luckyshot
+  // Local / VPS: postgresql://user:pass@localhost:5432/salemgolfzone
   // Supabase: use the "Session pooler" or direct connection string (port 5432).
   url      = env("DATABASE_URL")
 }
@@ -83,26 +83,34 @@ model User {
 }
 
 model Room {
-  id         String    @id @default(uuid()) @db.Uuid
-  /// room-1 | room-2 | room-3
-  slug       String    @unique
-  name       String
-  hourlyRate Int
-  minPlayers Int       @default(1)
-  maxPlayers Int       @default(1)
-  features   String[]
-  isActive   Boolean   @default(true)
-  sortOrder  Int       @default(0)
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
-  bookings   Booking[]
+  id               String    @id @default(uuid()) @db.Uuid
+  /// room-1 | room-2 | room-3 … (used in URLs and the WhatsApp bot)
+  slug             String    @unique
+  name             String
+  description      String    @default("")
+  /// Absolute URL or /uploads/… path served by this API
+  imageUrl         String?
+  /// Standard / off-peak price per hour (whole dollars)
+  hourlyRate       Int
+  /// Optional peak-time price per hour (from the peak start hour); null = same as hourlyRate
+  peakRate         Int?
+  minPlayers       Int       @default(1)
+  maxPlayers       Int       @default(1)
+  features         String[]
+  minDurationHours Int       @default(1)
+  maxDurationHours Int       @default(3)
+  isActive         Boolean   @default(true)
+  sortOrder        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  bookings         Booking[]
 }
 
 model Booking {
   id                 String        @id @default(uuid()) @db.Uuid
-  /// Internal running number used to build bookingCode (LS-1001, LS-1002 …)
+  /// Internal running number used to build bookingCode (SGZ-1001, SGZ-1002 …)
   seq                Int           @unique @default(autoincrement())
-  /// Public code shown to guests, e.g. LS-1042
+  /// Public code shown to guests, e.g. SGZ-1042 (older bookings keep their LS- codes)
   bookingCode        String        @unique
   userId             String        @db.Uuid
   roomId             String        @db.Uuid
@@ -179,4 +187,13 @@ model WhatsappSession {
   payload   Json         @default("{}")
   expiresAt DateTime
   updatedAt DateTime     @updatedAt
+}
+
+/// Website content & business settings edited in the Admin Panel (one JSON document per section)
+model SiteContent {
+  /// brand | hero | about | highlights | games | membership | lessons | contact | hours | faq | policies | pricing
+  key       String   @id
+  data      Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
 }

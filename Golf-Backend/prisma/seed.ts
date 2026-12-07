@@ -1,13 +1,17 @@
 /**
- * Seeds the three Lucky Shot simulator rooms and the first admin account.
- * Safe to run any number of times — rooms are upserted by slug, the admin
- * by username/email (its password is reset to ADMIN_PASSWORD).
+ * Seeds the three Salem Golf Zone simulator rooms, the default website
+ * content and the first admin account. Safe to run any number of times:
+ * rooms and content sections are only created when missing (edits made in
+ * the Admin Panel are never overwritten; blank business phone / address /
+ * email are filled with the Salem Golf Zone defaults); the admin is matched by
+ * username/email and its password is reset to ADMIN_PASSWORD.
  *
  *   npx prisma db seed
  */
 import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
+import { DEFAULT_CONTENT } from '../src/content/content.defaults';
 
 const prisma = new PrismaClient();
 
@@ -20,6 +24,7 @@ const ROOMS = [
     hourlyRate: 45,
     minPlayers: 1,
     maxPlayers: 1,
+    description: 'A private bay for focused solo practice and full 18-hole rounds.',
     features: ['1 Player', '18 Hole Game', EXTRA_TIME],
     sortOrder: 1,
   },
@@ -29,6 +34,7 @@ const ROOMS = [
     hourlyRate: 65,
     minPlayers: 4,
     maxPlayers: 6,
+    description: 'Room for small groups — friendly competitions, date nights and family rounds.',
     features: ['4-6 Players', '18 Hole Game', EXTRA_TIME],
     sortOrder: 2,
   },
@@ -38,10 +44,26 @@ const ROOMS = [
     hourlyRate: 85,
     minPlayers: 7,
     maxPlayers: 10,
+    description: 'Our largest suite for parties, team events and corporate outings.',
     features: ['7-10 Players', '18 Hole Game', EXTRA_TIME],
     sortOrder: 3,
   },
 ];
+
+/** Fills the business phone / address / email only where they are still blank — never overwrites Admin Panel edits. */
+async function fillBlankContact() {
+  const row = await prisma.siteContent.findUnique({ where: { key: 'contact' } });
+  if (!row) return;
+  const saved = (row.data ?? {}) as Record<string, unknown>;
+  const defaults = DEFAULT_CONTENT.contact;
+  const blank = (k: string) => typeof saved[k] !== 'string' || !(saved[k] as string).trim();
+  const patch: Record<string, string> = {};
+  for (const k of ['phone', 'address', 'email'] as const) if (blank(k)) patch[k] = defaults[k];
+  if (patch.address && blank('mapUrl')) patch.mapUrl = defaults.mapUrl;
+  if (!Object.keys(patch).length) return;
+  await prisma.siteContent.update({ where: { key: 'contact' }, data: { data: { ...saved, ...patch } } });
+  console.log(`✓ Business contact filled in: ${Object.keys(patch).join(', ')}`);
+}
 
 async function seedAdmin() {
   const username = process.env.ADMIN_USERNAME?.trim().toLowerCase();
@@ -68,11 +90,19 @@ async function main() {
   for (const room of ROOMS) {
     const saved = await prisma.room.upsert({
       where: { slug: room.slug },
-      update: { ...room, isActive: true },
+      update: {}, // never overwrite changes made in the Admin Panel
       create: { ...room, isActive: true },
     });
+    if (!saved.description) {
+      await prisma.room.update({ where: { id: saved.id }, data: { description: room.description } });
+    }
     console.log(`✓ ${saved.name} — $${saved.hourlyRate}/hr (${saved.slug})`);
   }
+  for (const [key, data] of Object.entries(DEFAULT_CONTENT)) {
+    await prisma.siteContent.upsert({ where: { key }, update: {}, create: { key, data } });
+  }
+  console.log(`✓ Website content sections: ${Object.keys(DEFAULT_CONTENT).join(', ')}`);
+  await fillBlankContact();
   await seedAdmin();
 }
 

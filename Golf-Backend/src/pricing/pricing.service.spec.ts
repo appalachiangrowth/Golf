@@ -1,8 +1,16 @@
 import { PricingService } from './pricing.service';
 import { AppConfigService } from '../config/app-config.service';
+import { SettingsService } from '../content/settings.service';
+import { DEFAULT_CONTENT } from '../content/content.defaults';
 
 describe('PricingService', () => {
-  const pricing = new PricingService({ timeZone: 'America/New_York' } as AppConfigService);
+  const settings = {
+    get: (k: keyof typeof DEFAULT_CONTENT) => DEFAULT_CONTENT[k],
+    get clubRentalFee() {
+      return DEFAULT_CONTENT.pricing.clubRentalFee;
+    },
+  } as unknown as SettingsService;
+  const pricing = new PricingService({ timeZone: 'America/New_York' } as AppConfigService, settings);
 
   it('bands hours correctly', () => {
     expect(pricing.rateBand(10)).toBe('offPeak');
@@ -26,6 +34,12 @@ describe('PricingService', () => {
     expect(q.discountAmount).toBe(35);
     expect(q.totalAmount).toBe(95);
     expect(q.peakHours).toBe(1);
+  });
+
+  it('uses the peak rate from the peak start hour', () => {
+    const q = pricing.quote({ hourlyRate: 65, peakRate: 80, startHour: 16, durationHours: 3, clubRental: false, isMember: false });
+    expect(q.roomSubtotal).toBe(65 + 80 + 80);
+    expect(q.lines.map((l) => l.rate)).toEqual([65, 80, 80]);
   });
 
   it('gives $20/hr off-peak and standard, $15/hr peak', () => {

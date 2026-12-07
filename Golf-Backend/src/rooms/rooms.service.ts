@@ -9,7 +9,7 @@ export class RoomsService {
   constructor(private readonly prisma: PrismaService) {}
 
   listActive(): Promise<Room[]> {
-    return this.prisma.room.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { hourlyRate: 'asc' }] });
+    return this.prisma.room.findMany({ where: { isActive: true }, orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }] });
   }
 
   /**
@@ -32,11 +32,18 @@ export class RoomsService {
       slug: room.slug,
       name: room.name,
       shortName: room.name.replace('Simulator ', ''),
+      description: room.description,
+      imageUrl: room.imageUrl,
       hourlyRate: room.hourlyRate,
+      peakRate: room.peakRate,
       minPlayers: room.minPlayers,
       maxPlayers: room.maxPlayers,
+      capacity: room.minPlayers === room.maxPlayers ? `${room.maxPlayers} Player${room.maxPlayers === 1 ? '' : 's'}` : `${room.minPlayers}-${room.maxPlayers} Players`,
       features: room.features,
+      minDurationHours: room.minDurationHours,
+      maxDurationHours: room.maxDurationHours,
       isActive: room.isActive,
+      sortOrder: room.sortOrder,
     };
   }
 }

@@ -160,12 +160,13 @@ export function Field({ label, hint, children, className, count }: { label: stri
   );
 }
 
-export function TextInput({ label, value, onChange, max = 200, hint, placeholder, className, type = "text" }: {
+export function TextInput({ label, value, onChange, max = 200, hint, placeholder, className, type = "text", onBlur, inputMode, autoComplete }: {
   label: string; value: string; onChange: (v: string) => void; max?: number; hint?: React.ReactNode; placeholder?: string; className?: string; type?: string;
+  onBlur?: () => void; inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]; autoComplete?: string;
 }) {
   return (
     <Field label={label} hint={hint} className={className} count={max <= 120 ? [value.length, max] : undefined}>
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} maxLength={max} className="field" />
+      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} inputMode={inputMode} autoComplete={autoComplete} placeholder={placeholder} maxLength={max} className="field" />
     </Field>
   );
 }

@@ -10,7 +10,7 @@
 module.exports = {
   apps: [
     {
-      name: 'luckyshot-api',
+      name: 'salemgolfzone-api',
       cwd: __dirname,
       script: 'dist/main.js',
       instances: 1, // the bot keeps per-guest ordering in memory; scale with care
@@ -20,7 +20,7 @@ module.exports = {
       time: true,
     },
     {
-      name: 'luckyshot-web',
+      name: 'salemgolfzone-web',
       cwd: require('path').join(__dirname, '..', 'Golf'),
       script: 'node_modules/next/dist/bin/next',
       args: 'start -p 3000',

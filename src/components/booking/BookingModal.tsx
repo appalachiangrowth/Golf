@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import { ArrowRight, Check, WhatsApp } from "@/components/ui/Icons";
+import { ArrowRight, Check, Mail, MapPin, Phone, WhatsApp } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import {
@@ -46,7 +46,7 @@ function Label({ n, children }: { n: number; children: React.ReactNode }) {
 
 export default function BookingModal() {
   const { bookingOpen, closeBooking, bookingPreset, bookings, membership, session, openDrawer } = useLounge();
-  const { bays: BAYS, content, plan: sitePlan, pricing, clubRentalText } = useSite();
+  const { bays: BAYS, content, plan: sitePlan, pricing, clubRentalText, contactInfo: ci } = useSite();
   const BRAND = content.brand;
 
   const [step, setStep] = useState<Step>("select");
@@ -524,6 +524,34 @@ export default function BookingModal() {
                   <dd className="font-medium text-ink">{currency(receipt.total)}</dd>
                 </div>
               </dl>
+              {ci.hasAny && (
+                <div className="border-t border-line bg-mist/60 px-5 py-4 text-[13px] text-body">
+                  <p className="text-[11px] tracking-[0.2em] text-mute uppercase">Questions or changes?</p>
+                  <ul className="mt-2.5 space-y-1.5">
+                    {ci.address && (
+                      <li>
+                        <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="flex items-start gap-2 hover:text-ink">
+                          <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-forest" /> {ci.addressLine}
+                        </a>
+                      </li>
+                    )}
+                    {ci.phoneHref && (
+                      <li>
+                        <a href={ci.phoneHref} className="flex items-center gap-2 hover:text-ink">
+                          <Phone className="h-3.5 w-3.5 text-forest" /> {ci.phone}
+                        </a>
+                      </li>
+                    )}
+                    {ci.emailHref && (
+                      <li>
+                        <a href={ci.emailHref} className="flex items-center gap-2 break-all hover:text-ink">
+                          <Mail className="h-3.5 w-3.5 shrink-0 text-forest" /> {ci.email}
+                        </a>
+                      </li>
+                    )}
+                  </ul>
+                </div>
+              )}
             </div>
 
             <div className="mt-8 flex flex-wrap justify-center gap-3">

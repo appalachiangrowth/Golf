@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { MEMBERSHIP_PLAN_NAME, MEMBERSHIP_PRICE } from '../common/business.constants';
+import { SettingsService } from '../content/settings.service';
 import { fullName } from '../common/phone.util';
 import { MembershipWithUser } from '../common/types';
 import { PrismaService } from '../prisma/prisma.service';
@@ -14,10 +14,11 @@ export class MembershipsService {
     private readonly prisma: PrismaService,
     private readonly users: UsersService,
     private readonly notifications: NotificationsService,
+    private readonly settings: SettingsService,
   ) {}
 
   /**
-   * Activates a one-year $500 membership. If the number already has an
+   * Activates a one-year membership (price from the editable membership settings). If the number already has an
    * active membership it is returned unchanged (no double charge).
    */
   async activate(input: { phone: string; email?: string; firstName: string; lastName: string }) {
@@ -28,12 +29,13 @@ export class MembershipsService {
     if (existing) {
       return { membership: { ...existing, user }, alreadyActive: true };
     }
+    const plan = this.settings.get('membership');
     const startsAt = new Date();
     const expiresAt = new Date(startsAt);
     expiresAt.setFullYear(expiresAt.getFullYear() + 1);
 
     const membership = await this.prisma.membership.create({
-      data: { userId: user.id, planName: MEMBERSHIP_PLAN_NAME, pricePaid: MEMBERSHIP_PRICE, startsAt, expiresAt, status: 'ACTIVE' },
+      data: { userId: user.id, planName: plan.planName, pricePaid: plan.price, startsAt, expiresAt, status: 'ACTIVE' },
       include: { user: true },
     });
     this.logger.log(`Membership activated for user ${user.id} until ${expiresAt.toISOString().slice(0, 10)}`);

@@ -3,6 +3,7 @@
 import { createContext, useContext, useMemo } from "react";
 import { DEFAULT_SITE, type SiteData } from "@/services/content";
 import type { PricingConfig } from "@/services/loungeStorage";
+import { businessContact, type BusinessContact } from "@/lib/contact";
 import type { Bay, Plan } from "@/types/lounge";
 
 interface Site extends SiteData {
@@ -13,6 +14,8 @@ interface Site extends SiteData {
   pricing: PricingConfig;
   /** "You may bring your own clubs or rent ours for $10" */
   clubRentalText: string;
+  /** business phone / email / address with ready-made tel:, mailto: and map links */
+  contactInfo: BusinessContact;
   /** replaces {rooms} tokens */
   fill: (text: string) => string;
 }
@@ -51,6 +54,7 @@ export function useSite(): Site {
       bays: data.rooms,
       plan,
       pricing,
+      contactInfo: businessContact(c.contact),
       clubRentalText: c.policies.clubRental.replace("{fee}", `$${c.pricing.clubRentalFee}`),
       fill: (text: string) => text.replace(/\{rooms\}/g, String(data.rooms.length)),
     };

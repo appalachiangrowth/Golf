@@ -4,6 +4,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AdminModule } from './admin/admin.module';
 import { AuthModule } from './auth/auth.module';
+import { ContentModule } from './content/content.module';
 import { BookingsModule } from './bookings/bookings.module';
 import { AppConfigModule } from './config/config.module';
 import { HealthController } from './health/health.controller';
@@ -23,6 +24,7 @@ import { WhatsappModule } from './whatsapp/whatsapp.module';
     // 120 requests / minute / IP on public endpoints (webhook + health are exempt)
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
     PrismaModule,
+    ContentModule,
     PricingModule,
     UsersModule,
     AuthModule,

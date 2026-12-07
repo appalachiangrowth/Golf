@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DAY_NAMES } from "@/lib/hours";
+import { businessContact, formatPhoneDisplay } from "@/lib/contact";
+import { ExternalLink, Mail, MapPin, Phone } from "@/components/ui/Icons";
 import { Card, Field, HourSelect, Loading, MediaField, NumberInput, PageIntro, Repeater, SaveBar, StringList, TextArea, TextInput, Toggle, useContentSections } from "./fields";
 
 const SITE = (path: string, label: string) => (
@@ -385,16 +387,122 @@ function ContactEditor() {
   const setDay = (day: number, p: Partial<(typeof h.days)[number]>) => s.patch("hours", { days: h.days.map((d) => (d.day === day ? { ...d, ...p } : d)) });
   const order = [1, 2, 3, 4, 5, 6, 0];
 
+  const ci = businessContact(c);
+  const phoneDigits = c.phone.replace(/\D/g, "");
+  const phoneProblem = c.phone.trim() && (phoneDigits.length < 7 || phoneDigits.length > 15 || /[^\d\s()+.\-]/.test(c.phone)) ? "Enter a valid phone number, e.g. (540) 378-6402" : null;
+  const emailProblem = c.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim()) ? "Enter a valid email address, e.g. info@salemgolfzone.com" : null;
+
   function validate() {
-    if (c.email && !/^\S+@\S+\.\S+$/.test(c.email)) return "Email must be a valid email address";
+    if (phoneProblem) return `Business phone: ${phoneProblem}`;
+    if (emailProblem) return `Business email: ${emailProblem}`;
     for (const d of h.days) if (!d.closed && d.close <= d.open) return `${DAY_NAMES[d.day]}: closing time must be after opening time`;
     return null;
   }
 
   return (
     <>
-      <PageIntro title="Contact, Location & Hours" text="Shown in the footer and the Visit Us section. Opening hours also control which start times can be booked on the website, WhatsApp and at the front desk." />
+      <PageIntro title="Contact, Location & Hours" text="Your business phone, email and address appear across the website, booking confirmations and WhatsApp messages. Opening hours also control which start times can be booked on the website, WhatsApp and at the front desk." />
       <div className="space-y-6">
+        <Card
+          title="Business contact details"
+          text="Shown in the website header, footer, Visit Us section and booking confirmation, added to every WhatsApp confirmation and reminder, and published to search engines. Saved changes go live immediately."
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextInput
+              label="Business Phone Number"
+              value={c.phone}
+              onChange={(v) => setC({ phone: v })}
+              onBlur={() => !phoneProblem && c.phone.trim() && setC({ phone: formatPhoneDisplay(c.phone) })}
+              max={40}
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="(540) 378-6402"
+              hint={phoneProblem ? <span className="text-red-600">{phoneProblem}</span> : "US numbers are tidied to (540) 378-6402. Links dial +1 automatically."}
+            />
+            <TextInput
+              label="Business Email Address"
+              value={c.email}
+              onChange={(v) => setC({ email: v })}
+              onBlur={() => c.email !== c.email.trim().toLowerCase() && setC({ email: c.email.trim().toLowerCase() })}
+              max={120}
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              placeholder="info@salemgolfzone.com"
+              hint={emailProblem ? <span className="text-red-600">{emailProblem}</span> : "Opens the visitor’s email app (mailto:)."}
+            />
+            <TextArea
+              label="Business Street Address"
+              value={c.address}
+              onChange={(v) => setC({ address: v })}
+              max={300}
+              rows={2}
+              className="sm:col-span-2"
+              hint="e.g. 200 E 4th St, Salem, VA 24153 — use a line break if you want it on two lines."
+            />
+            <TextInput
+              label="Map / directions link (optional)"
+              value={c.mapUrl}
+              onChange={(v) => setC({ mapUrl: v })}
+              max={500}
+              placeholder="https://maps.google.com/…"
+              hint="Leave empty to link to a Google Maps search for the address."
+            />
+            <TextInput
+              label="WhatsApp booking number"
+              value={c.whatsappNumber}
+              onChange={(v) => setC({ whatsappNumber: v })}
+              max={20}
+              placeholder="15403786402"
+              hint="Digits with country code. Powers every “Book via WhatsApp” button."
+            />
+          </div>
+
+          {ci.hasAny && (
+            <div className="mt-6 rounded-xl border border-line bg-[#F8FAFC] px-5 py-4">
+              <p className="text-[11px] font-semibold tracking-[0.18em] text-mute uppercase">Preview — how visitors see it</p>
+              <ul className="mt-3 grid gap-2.5 text-sm text-ink sm:grid-cols-3">
+                <li className="flex min-w-0 items-start gap-2">
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                  {ci.phoneHref ? (
+                    <a href={ci.phoneHref} className="min-w-0 hover:underline">
+                      {ci.phone}
+                      <span className="block text-[11.5px] text-mute">{ci.phoneHref}</span>
+                    </a>
+                  ) : (
+                    <span className="text-mute">No phone</span>
+                  )}
+                </li>
+                <li className="flex min-w-0 items-start gap-2">
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                  {ci.emailHref ? (
+                    <a href={ci.emailHref} className="min-w-0 break-all hover:underline">
+                      {ci.email}
+                      <span className="block text-[11.5px] text-mute">mailto link</span>
+                    </a>
+                  ) : (
+                    <span className="text-mute">No email</span>
+                  )}
+                </li>
+                <li className="flex min-w-0 items-start gap-2">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" />
+                  {ci.address ? (
+                    <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="min-w-0 hover:underline">
+                      {ci.addressLine}
+                      <span className="mt-0.5 flex items-center gap-1 text-[11.5px] text-mute">
+                        Open in Maps <ExternalLink className="h-3 w-3" />
+                      </span>
+                    </a>
+                  ) : (
+                    <span className="text-mute">No address</span>
+                  )}
+                </li>
+              </ul>
+            </div>
+          )}
+        </Card>
+
         <Card title="Opening hours" text="A session must finish by closing time — e.g. close at 11 PM means the last 1-hour booking starts at 10 PM.">
           <div className="divide-y divide-line rounded-xl border border-line">
             {order.map((dayNum) => {
@@ -431,23 +539,6 @@ function ContactEditor() {
             </button>
           </div>
           <TextInput label="Hours note (optional)" value={h.note} onChange={(v) => s.patch("hours", { note: v })} max={200} placeholder="e.g. Holiday hours may vary" className="mt-5" />
-        </Card>
-
-        <Card title="Contact & location">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextArea label="Address" value={c.address} onChange={(v) => setC({ address: v })} max={300} rows={3} className="sm:col-span-2" />
-            <TextInput label="Map link" value={c.mapUrl} onChange={(v) => setC({ mapUrl: v })} max={500} placeholder="https://maps.google.com/…" hint="Adds a “Get directions” link" />
-            <TextInput label="Phone" value={c.phone} onChange={(v) => setC({ phone: v })} max={40} placeholder="+1 555 123 4567" />
-            <TextInput label="Email" value={c.email} onChange={(v) => setC({ email: v })} max={120} type="email" />
-            <TextInput
-              label="WhatsApp booking number"
-              value={c.whatsappNumber}
-              onChange={(v) => setC({ whatsappNumber: v })}
-              max={20}
-              placeholder="15551234567"
-              hint="Digits with country code. Powers every “Book via WhatsApp” button."
-            />
-          </div>
         </Card>
 
         <Card title="Social links" text="Leave empty to hide.">

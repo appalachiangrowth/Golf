@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useEffect, useState } from "react";
-import { ArrowRight, Flag, Menu, User, X } from "@/components/ui/Icons";
+import { ArrowRight, Flag, Mail, MapPin, Menu, Phone, User, X } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
@@ -27,7 +27,9 @@ export default function Navbar() {
   const isHome = isActive(pathname, "/");
   const { bookings, hydrated, openBooking, openDrawer } = useLounge();
   const { user, isAdmin, logout, ready } = useAuth();
-  const BRAND = useSite().content.brand;
+  const site = useSite();
+  const BRAND = site.content.brand;
+  const ci = site.contactInfo;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -108,6 +110,20 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center justify-self-end gap-2 sm:gap-4">
+            {ci.phoneHref && (
+              <a
+                href={ci.phoneHref}
+                title={`Call ${BRAND.name}`}
+                className={cn(
+                  "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap tabular-nums outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 lg:inline-flex",
+                  overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
+                )}
+              >
+                <Phone className="h-4 w-4" />
+                <span className="hidden xl:inline">{ci.phone}</span>
+                <span className="sr-only xl:hidden">Call {ci.phone}</span>
+              </a>
+            )}
             {ready && isAdmin && (
               <Link
                 href="/admin"
@@ -267,6 +283,31 @@ export default function Navbar() {
                     {BRAND.ctaLabel}
                   </button>
                 </div>
+                {ci.hasAny && (
+                  <ul className="mt-6 space-y-3 rounded-2xl bg-mist px-5 py-4 text-sm text-body">
+                    {ci.phoneHref && (
+                      <li>
+                        <a href={ci.phoneHref} className="flex items-center gap-3 text-ink">
+                          <Phone className="h-4 w-4 text-forest" /> {ci.phone}
+                        </a>
+                      </li>
+                    )}
+                    {ci.emailHref && (
+                      <li>
+                        <a href={ci.emailHref} className="flex items-center gap-3 break-all text-ink">
+                          <Mail className="h-4 w-4 shrink-0 text-forest" /> {ci.email}
+                        </a>
+                      </li>
+                    )}
+                    {ci.address && (
+                      <li>
+                        <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3">
+                          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-forest" /> {ci.addressLine}
+                        </a>
+                      </li>
+                    )}
+                  </ul>
+                )}
               </div>
             </motion.div>
           )}

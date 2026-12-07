@@ -2,11 +2,10 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { BookingSource, Prisma, Room } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import {
-  CLOSE_HOUR,
-  DURATIONS,
-  LAST_START_HOUR,
+  BOOKING_CODE_PREFIX,
+  MAX_DURATION_HOURS,
+  MIN_DURATION_HOURS,
   LATE_CANCELLATION_HOURS,
-  OPEN_HOUR,
 } from '../common/business.constants';
 import { fullName } from '../common/phone.util';
 import { addDays, diffDays, formatHour, isDateKey, nowInZone, zonedTimeToUtc } from '../common/time.util';
@@ -17,8 +16,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { UsersService } from '../users/users.service';
 import { NotificationsService } from '../whatsapp/notifications.service';
+import { SettingsService } from '../content/settings.service';
 
-export type SlotStatus = 'available' | 'booked' | 'past' | 'closing';
+export type SlotStatus = 'available' | 'booked' | 'past' | 'closing' | 'closed';
 
 export interface CreateBookingInput {
   roomRef: string;
@@ -51,6 +51,7 @@ export class BookingsService {
     private readonly pricing: PricingService,
     private readonly notifications: NotificationsService,
     private readonly config: AppConfigService,
+    private readonly settings: SettingsService,
   ) {}
 
   /* ------------------------------------------------------------------ */
@@ -88,21 +89,32 @@ export class BookingsService {
     const now = nowInZone(this.config.timeZone);
     const passed = allowCurrentHour ? startHour < now.hour : startHour <= now.hour;
     if (date < now.dateKey || (date === now.dateKey && passed)) return 'past';
+    const hours = this.settings.hoursFor(date);
+    if (hours.closed) return 'closed';
     if (booked.has(startHour)) return 'booked';
-    if (startHour < OPEN_HOUR || startHour > LAST_START_HOUR || startHour + durationHours > CLOSE_HOUR) return 'closing';
+    if (startHour < hours.open || startHour > hours.lastStart || startHour + durationHours > hours.close) return 'closing';
     for (let h = startHour; h < startHour + durationHours; h++) if (booked.has(h)) return 'conflict';
     return 'available';
   }
 
-  /** GET /api/availability — hourly slots 10:00 → 22:00 for one room + date. */
+  /** Booking lengths a room allows, e.g. [1, 2, 3]. */
+  roomDurations(room: Room): number[] {
+    const min = Math.max(MIN_DURATION_HOURS, room.minDurationHours);
+    const max = Math.min(MAX_DURATION_HOURS, Math.max(min, room.maxDurationHours));
+    return Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  }
+
+  /** GET /api/availability — hourly slots for one room + date, within that day's opening hours. */
   async availability(roomRef: string, date: string) {
     this.assertBookableDate(date);
     const room = await this.rooms.resolve(roomRef);
     const booked = await this.bookedHours(room.id, date);
+    const hours = this.settings.hoursFor(date);
+    const durations = this.roomDurations(room);
     const slots = [];
-    for (let hour = OPEN_HOUR; hour <= LAST_START_HOUR; hour++) {
-      const status = this.slotStatus(date, hour, 1, booked) as SlotStatus;
-      const maxDuration = DURATIONS.filter((d) => this.slotStatus(date, hour, d, booked) === 'available').reduce((m, d) => Math.max(m, d), 0);
+    for (let hour = hours.closed ? 0 : hours.open; !hours.closed && hour <= hours.lastStart; hour++) {
+      const status = this.slotStatus(date, hour, durations[0], booked) as SlotStatus;
+      const maxDuration = durations.filter((d) => this.slotStatus(date, hour, d, booked) === 'available').reduce((m, d) => Math.max(m, d), 0);
       slots.push({
         hour,
         label: formatHour(hour),
@@ -116,9 +128,11 @@ export class BookingsService {
       room: this.rooms.serialize(room),
       date,
       timeZone: this.config.timeZone,
-      openHour: OPEN_HOUR,
-      lastStartHour: LAST_START_HOUR,
-      closeHour: CLOSE_HOUR,
+      closed: hours.closed,
+      openHour: hours.open,
+      lastStartHour: hours.lastStart,
+      closeHour: hours.close,
+      durations,
       bookedHours: [...booked].sort((a, b) => a - b),
       slots,
     };
@@ -128,14 +142,17 @@ export class BookingsService {
   async availableStartHours(room: Room, date: string, minDuration = 1): Promise<number[]> {
     const booked = await this.bookedHours(room.id, date);
     const out: number[] = [];
-    for (let h = OPEN_HOUR; h <= LAST_START_HOUR; h++) if (this.slotStatus(date, h, minDuration, booked) === 'available') out.push(h);
+    const hours = this.settings.hoursFor(date);
+    if (hours.closed) return out;
+    const shortest = Math.max(minDuration, this.roomDurations(room)[0]);
+    for (let h = hours.open; h <= hours.lastStart; h++) if (this.slotStatus(date, h, shortest, booked) === 'available') out.push(h);
     return out;
   }
 
-  /** Durations (1–3h) that fit from a start hour. */
+  /** Durations (within the room's min/max) that fit from a start hour. */
   async availableDurations(room: Room, date: string, startHour: number): Promise<number[]> {
     const booked = await this.bookedHours(room.id, date);
-    return DURATIONS.filter((d) => this.slotStatus(date, startHour, d, booked) === 'available');
+    return this.roomDurations(room).filter((d) => this.slotStatus(date, startHour, d, booked) === 'available');
   }
 
   /* ------------------------------------------------------------------ */
@@ -151,6 +168,7 @@ export class BookingsService {
     }
     const quote = this.pricing.quote({
       hourlyRate: room.hourlyRate,
+      peakRate: room.peakRate,
       startHour: input.startHour,
       durationHours: input.durationHours,
       clubRental: !!input.clubRental,
@@ -169,11 +187,16 @@ export class BookingsService {
    * WhatsApp) can never get overlapping hours — the loser receives 409.
    */
   async create(input: CreateBookingInput): Promise<{ booking: BookingWithRelations; quote: Quote }> {
-    if (!DURATIONS.includes(input.durationHours as (typeof DURATIONS)[number])) {
-      throw new BadRequestException('Duration must be 1, 2 or 3 hours.');
-    }
     this.assertBookableDate(input.date);
     const room = await this.rooms.resolve(input.roomRef);
+    const allowed = this.roomDurations(room);
+    if (!allowed.includes(input.durationHours)) {
+      throw new BadRequestException(
+        allowed.length === 1
+          ? `${room.name} is booked in ${allowed[0]}-hour sessions.`
+          : `${room.name} can be booked for ${allowed[0]}–${allowed[allowed.length - 1]} hours.`,
+      );
+    }
 
     const { firstName, lastName } = input;
 
@@ -187,8 +210,10 @@ export class BookingsService {
           throw new ConflictException('That time was just taken. Please pick another slot.');
         }
         if (status === 'past') throw new BadRequestException('That start time has already passed.');
+        if (status === 'closed') throw new BadRequestException('We are closed on that day. Please choose another date.');
         if (status === 'closing') {
-          throw new BadRequestException(`Bookings run ${formatHour(OPEN_HOUR)} – ${formatHour(CLOSE_HOUR)}. Please choose an earlier time or shorter duration.`);
+          const h = this.settings.hoursFor(input.date);
+          throw new BadRequestException(`Bookings run ${formatHour(h.open)} – ${formatHour(h.close)} that day. Please choose an earlier time or shorter duration.`);
         }
 
         let user;
@@ -206,6 +231,7 @@ export class BookingsService {
 
         const quote = this.pricing.quote({
           hourlyRate: room.hourlyRate,
+          peakRate: room.peakRate,
           startHour: input.startHour,
           durationHours: input.durationHours,
           clubRental: !!input.clubRental,
@@ -230,7 +256,7 @@ export class BookingsService {
         });
         const booking = await tx.booking.update({
           where: { id: draft.id },
-          data: { bookingCode: `LS-${1000 + draft.seq}` },
+          data: { bookingCode: `${BOOKING_CODE_PREFIX}-${1000 + draft.seq}` },
           include: INCLUDE,
         });
         return { booking, quote };

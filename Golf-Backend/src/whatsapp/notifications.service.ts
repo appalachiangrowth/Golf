@@ -4,6 +4,7 @@ import { AppConfigService } from '../config/app-config.service';
 import { formatDateShort, formatTimeRange } from '../common/time.util';
 import { BookingWithRelations } from '../common/types';
 import { WhatsappService } from './whatsapp.service';
+import { SettingsService } from '../content/settings.service';
 import * as msg from './messages';
 
 /**
@@ -21,6 +22,7 @@ export class NotificationsService {
   constructor(
     private readonly wa: WhatsappService,
     private readonly config: AppConfigService,
+    private readonly settings: SettingsService,
   ) {}
 
   /** False in development when no WhatsApp token is configured. */
@@ -45,7 +47,7 @@ export class NotificationsService {
       b.user.phone,
       'BOOKING_CONFIRMED',
       [b.user.firstName, b.bookingCode, b.room.name, formatDateShort(b.bookingDate), formatTimeRange(b.startHour, b.durationHours), msg.usd(b.totalAmount)],
-      msg.bookingTicket(b),
+      msg.bookingTicket(this.settings.all(), b),
     );
   }
 
@@ -55,7 +57,7 @@ export class NotificationsService {
       b.user.phone,
       'BOOKING_CANCELLED',
       [b.user.firstName, b.bookingCode, b.room.name, formatDateShort(b.bookingDate), formatTimeRange(b.startHour, b.durationHours)],
-      msg.cancellationReceipt(b),
+      msg.cancellationReceipt(this.settings.all(), b),
     );
   }
 
@@ -65,7 +67,7 @@ export class NotificationsService {
       b.user.phone,
       'BOOKING_REMINDER',
       [b.user.firstName, b.room.name, formatTimeRange(b.startHour, b.durationHours), b.bookingCode],
-      msg.reminderMessage(b),
+      msg.reminderMessage(this.settings.all(), b),
     );
   }
 
@@ -75,13 +77,13 @@ export class NotificationsService {
       m.user.phone,
       'MEMBERSHIP_ACTIVATED',
       [m.user.firstName, m.planName, m.expiresAt.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })],
-      msg.membershipWelcome(m),
+      msg.membershipWelcome(this.settings.all(), m),
     );
   }
 
   /** Template params: {{1}} name, {{2}} package */
   lessonReceived(phone: string, input: { firstName: string; packageTitle: string; preferredDate?: string | null; preferredTime?: string | null }) {
-    return this.send(phone, 'LESSON_RECEIVED', [input.firstName, input.packageTitle], msg.lessonReceived(input));
+    return this.send(phone, 'LESSON_RECEIVED', [input.firstName, input.packageTitle], msg.lessonReceived(this.settings.all(), input));
   }
 
   /** Fire-and-forget helper: never lets a notification failure bubble up. */
