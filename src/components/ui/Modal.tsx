@@ -15,6 +15,10 @@ interface ModalProps {
 
 /** Quiet, accessible dialog (Esc or backdrop click to close). */
 export default function Modal({ open, onClose, title, children, className }: ModalProps) {
+  // `cn` doesn't merge Tailwind classes, so only apply the default width when
+  // the caller hasn't set its own (e.g. the booking modal's sm:max-w-4xl).
+  const customWidth = /(^|\s)sm:max-w-/.test(className ?? "");
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -41,7 +45,8 @@ export default function Modal({ open, onClose, title, children, className }: Mod
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className={cn(
-              "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-paper text-ink sm:max-w-xl sm:rounded-2xl",
+              "relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-2xl border border-line bg-paper text-ink sm:rounded-2xl",
+              !customWidth && "sm:max-w-xl",
               className,
             )}
           >
@@ -55,7 +60,7 @@ export default function Modal({ open, onClose, title, children, className }: Mod
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="overflow-y-auto px-6 py-6">{children}</div>
+            <div className="overflow-x-hidden overflow-y-auto px-6 py-6">{children}</div>
           </motion.div>
         </motion.div>
       )}

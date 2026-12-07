@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext";
 import { LoungeProvider } from "@/context/LoungeContext";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
@@ -39,13 +40,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
       <body className="min-h-dvh antialiased">
-        <LoungeProvider>
-          <Navbar />
-          <main className="relative">{children}</main>
-          <Footer />
-          <BookingModal />
-          <MyBookingsDrawer />
-        </LoungeProvider>
+        <AuthProvider>
+          <LoungeProvider>
+            <Navbar />
+            <main className="relative">{children}</main>
+            <Footer />
+            <BookingModal />
+            <MyBookingsDrawer />
+          </LoungeProvider>
+        </AuthProvider>
       </body>
     </html>
   );

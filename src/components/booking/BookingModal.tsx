@@ -259,12 +259,12 @@ export default function BookingModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="grid gap-8 lg:grid-cols-[1fr_300px]"
+            className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]"
           >
             <div className="space-y-8">
               {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
 
-              <fieldset>
+              <fieldset className="min-w-0">
                 <legend className="w-full">
                   <Label n={1}>Simulator room</Label>
                 </legend>
@@ -294,7 +294,7 @@ export default function BookingModal() {
                 </div>
               </fieldset>
 
-              <fieldset>
+              <fieldset className="min-w-0">
                 <legend className="w-full">
                   <Label n={2}>Date</Label>
                 </legend>
@@ -321,7 +321,7 @@ export default function BookingModal() {
                 </div>
               </fieldset>
 
-              <fieldset>
+              <fieldset className="min-w-0">
                 <legend className="w-full">
                   <Label n={3}>Duration</Label>
                 </legend>
@@ -341,7 +341,7 @@ export default function BookingModal() {
                 </div>
               </fieldset>
 
-              <fieldset>
+              <fieldset className="min-w-0">
                 <legend className="w-full">
                   <Label n={4}>Time</Label>
                 </legend>
@@ -374,7 +374,7 @@ export default function BookingModal() {
                 </p>
               </fieldset>
 
-              <fieldset>
+              <fieldset className="min-w-0">
                 <legend className="w-full">
                   <Label n={5}>Clubs</Label>
                 </legend>
@@ -433,7 +433,7 @@ export default function BookingModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="grid gap-8 lg:grid-cols-[1fr_300px]"
+            className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]"
           >
             <div className="space-y-6">
               {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useEffect, useState } from "react";
-import { ArrowRight, Flag, Menu, X } from "@/components/ui/Icons";
+import { ArrowRight, Flag, Menu, User, X } from "@/components/ui/Icons";
+import { useAuth } from "@/context/AuthContext";
 import { useLounge } from "@/context/LoungeContext";
 import { BRAND } from "@/data/lounge";
 import { cn } from "@/lib/format";
@@ -25,6 +26,7 @@ export default function Navbar() {
   const pathname = usePathname() ?? "/";
   const isHome = isActive(pathname, "/");
   const { bookings, hydrated, openBooking, openDrawer } = useLounge();
+  const { user, isAdmin, logout, ready } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { scrollY } = useScroll();
@@ -46,7 +48,7 @@ export default function Navbar() {
           overlay ? "border-b border-transparent bg-transparent" : "border-b border-neutral-200/70 bg-white/80 backdrop-blur-md",
         )}
       >
-        <nav className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center px-6 sm:px-8 lg:grid-cols-[1fr_auto_1fr]">
+        <nav className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center px-6 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:gap-6 2xl:grid-cols-[1fr_auto_1fr]">
           {overlay ? (
             /* Home-only overlay wordmark: lime mark + white LUCKY SHOT / INDOOR GOLF */
             <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex items-center gap-2.5 justify-self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#9BE61C]/60">
@@ -68,7 +70,7 @@ export default function Navbar() {
             </Link>
           )}
 
-          <ul className="hidden items-center gap-1 lg:flex">
+          <ul className="hidden items-center gap-1 justify-self-center lg:flex">
             {LINKS.map((l) => {
               const active = isActive(pathname, l.href);
               return (
@@ -102,10 +104,50 @@ export default function Navbar() {
           </ul>
 
           <div className="flex items-center justify-self-end gap-2 sm:gap-4">
+            {ready && isAdmin && (
+              <Link
+                href="/admin"
+                className={cn(
+                  "hidden h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] whitespace-nowrap font-semibold tracking-[0.04em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                  overlay ? "border-white/25 text-white hover:bg-white/10" : "border-gold/50 bg-champagne/40 text-forest hover:bg-champagne",
+                )}
+              >
+                <span className={cn("h-1.5 w-1.5 rounded-full", overlay ? "bg-[#9BE61C]" : "bg-gold")} />
+                <span className="2xl:hidden">Admin</span>
+                <span className="hidden 2xl:inline">Admin Panel</span>
+              </Link>
+            )}
+            {ready &&
+              (user ? (
+                <button
+                  onClick={logout}
+                  title={`Signed in as ${user.username ?? user.email ?? user.firstName}`}
+                  className={cn(
+                    "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                    overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
+                  )}
+                >
+                  <User className="h-4 w-4" />
+                  <span className="hidden 2xl:inline">Sign Out</span>
+                  <span className="sr-only 2xl:hidden">Sign Out</span>
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className={cn(
+                    "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                    overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
+                  )}
+                >
+                  <User className="h-4 w-4" />
+                  <span className="hidden 2xl:inline">Sign In</span>
+                  <span className="sr-only 2xl:hidden">Sign In</span>
+                </Link>
+              ))}
             <button
               onClick={openDrawer}
               className={cn(
-                "hidden items-center gap-2 rounded-full px-2 py-1.5 text-[13.5px] font-medium outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                "hidden items-center gap-2 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
                 overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
               )}
             >
@@ -122,7 +164,7 @@ export default function Navbar() {
             <button
               onClick={() => openBooking()}
               className={cn(
-                "hidden h-10 items-center gap-2 rounded-full px-5 text-[13.5px] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                "hidden h-10 items-center gap-2 rounded-full px-5 text-[13.5px] whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
                 overlay ? "bg-[#9BE61C] font-semibold text-[#0B2416] hover:bg-[#8CD414]" : "bg-ink font-medium text-white hover:bg-forest",
               )}
             >
@@ -170,6 +212,37 @@ export default function Navbar() {
                     </Link>
                   );
                 })}
+                {ready && isAdmin && (
+                  <Link
+                    href="/admin"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center justify-between border-b border-line py-4 text-[15px] font-semibold text-forest outline-none"
+                  >
+                    Admin Panel
+                    <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+                  </Link>
+                )}
+                {ready &&
+                  (user ? (
+                    <button
+                      onClick={() => {
+                        setMobileOpen(false);
+                        logout();
+                      }}
+                      className="flex w-full items-center justify-between border-b border-line py-4 text-left text-[15px] text-body outline-none"
+                    >
+                      Sign Out
+                      <span className="text-xs text-mute">{user.username ?? user.email ?? user.firstName}</span>
+                    </button>
+                  ) : (
+                    <Link
+                      href="/login"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center justify-between border-b border-line py-4 text-[15px] text-body outline-none"
+                    >
+                      Sign In
+                    </Link>
+                  ))}
                 <div className="mt-5 grid grid-cols-2 gap-3">
                   <button
                     onClick={() => {

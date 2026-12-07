@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Logo from "@/components/ui/Logo";
 import Button from "@/components/ui/Button";
 import { useLounge } from "@/context/LoungeContext";
@@ -15,6 +16,9 @@ const LINKS = [
 
 export default function Footer() {
   const { openBooking } = useLounge();
+  const pathname = usePathname() ?? "/";
+  // The Admin Panel is a workspace — no marketing footer there
+  if (pathname.startsWith("/admin")) return null;
   return (
     <footer className="mt-28 bg-forest text-paper">
       <div className="relative z-[2] mx-auto max-w-7xl px-6 sm:px-8">

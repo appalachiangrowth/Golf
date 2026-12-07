@@ -36,6 +36,20 @@ npm start          # next start on :3000
 
 `../Golf-Backend/ecosystem.config.js` starts both the API and this site under PM2.
 
+## Accounts & Admin Panel
+
+- `/login`: sign in with an **email or username** and a password, or create a customer account.
+  - Customers go straight back to the site.
+  - **Admin** accounts get two choices: **Sign in to Admin Panel** or **Continue as User**. If they continue as a user, an "Admin" pill stays in the navbar.
+- `/admin` is staff-only. Visitors who are signed out, or signed in as customers, are sent to `/login`. The API checks the role again on every request. The panel has six tabs:
+  - **Bookings**: by day, with cancel
+  - **Walk-in**: front-desk and phone bookings
+  - **Rooms**: online/offline toggle
+  - **Memberships**: activate and cancel
+  - **Lesson Inquiries**: new or contacted
+  - **Users & Roles**: create users or admins, promote or demote, reset passwords
+- The first admin comes from `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `../Golf-Backend/.env` (run `npx prisma db seed`).
+
 ## How web and WhatsApp stay in sync
 
 - The guest's **WhatsApp number** is their identity. The booking modal, the membership modal and the
