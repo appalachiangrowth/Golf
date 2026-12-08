@@ -70,17 +70,17 @@ const SOCIAL: Record<string, { label: string; Icon: (p: IconProps) => React.Reac
 /** Column heading with a short white underline bar. */
 function ColumnTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mb-7">
-      <h3 className="text-[17px] font-bold tracking-[-0.01em] text-paper">{children}</h3>
-      <span aria-hidden className="mt-3 block h-[3px] w-10 rounded-full bg-white/80" />
+    <div className="mb-3.5">
+      <h3 className="text-[15px] font-bold tracking-[-0.01em] text-paper">{children}</h3>
+      <span aria-hidden className="mt-2 block h-[3px] w-8 rounded-full bg-white/80" />
     </div>
   );
 }
 
 const circleBtn =
-  "grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-white transition-colors duration-300 hover:border-white hover:bg-white hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+  "grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/[0.04] text-white transition-colors duration-300 hover:border-white hover:bg-white hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
-const linkBase = "group inline-flex items-center gap-2.5 text-[15px] transition-colors";
+const linkBase = "group inline-flex items-center gap-2 text-[14px] transition-colors";
 const linkCls = `${linkBase} text-white/90 hover:text-paper`;
 const linkDot = <span aria-hidden className="h-1 w-1 rounded-full bg-white/50 transition-colors group-hover:bg-white" />;
 
@@ -103,31 +103,31 @@ export default function Footer() {
   ].filter(Boolean) as { Icon: typeof Phone; label: string; value: string; href?: string; external?: boolean }[];
 
   return (
-    <footer className="relative mt-28 overflow-hidden bg-forest text-paper">
+    <footer className="relative mt-20 overflow-hidden bg-forest text-paper">
       {/* soft light glow */}
       <div aria-hidden className="pointer-events-none absolute -top-32 -right-32 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.10)_0%,transparent_65%)]" />
 
       <div className="relative z-[2] mx-auto max-w-7xl px-6 sm:px-8">
-        <div className="grid gap-x-10 gap-y-14 py-20 sm:grid-cols-2 lg:grid-cols-4 lg:py-24 xl:gap-x-14">
+        <div className="grid gap-x-8 gap-y-8 pt-10 pb-7 sm:grid-cols-2 lg:grid-cols-4 xl:gap-x-12">
           {/* 1 · Brand & socials */}
           <div>
             {/* official logo on a crisp white badge so the dark-green lettering stays sharp on the green footer */}
             <Link
               href="/"
               aria-label={`${brand.name} home`}
-              className="inline-flex rounded-xl bg-white px-3.5 py-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              className="inline-flex rounded-xl bg-white px-3 py-1.5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
             >
-              <BrandLogo alt={brand.name} className="h-[72px]" />
+              <BrandLogo alt={brand.name} className="h-12" />
             </Link>
-            <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-white/90">{brand.seoDescription || brand.tagline}</p>
+            <p className="mt-3 line-clamp-3 max-w-xs text-[13px] leading-snug text-white/90">{brand.seoDescription || brand.tagline}</p>
 
-            <ul className="mt-7 flex flex-wrap gap-2.5">
+            <ul className="mt-3.5 flex flex-wrap gap-2">
               {socials.map(([k, url]) => {
                 const { label, Icon } = SOCIAL[k];
                 return (
                   <li key={k}>
                     <a href={url} target="_blank" rel="noopener noreferrer" aria-label={`${brand.name} on ${label}`} title={label} className={circleBtn}>
-                      <Icon className="h-[18px] w-[18px]" />
+                      <Icon className="h-[15px] w-[15px]" />
                     </a>
                   </li>
                 );
@@ -138,28 +138,28 @@ export default function Footer() {
                   {wa && (
                     <li>
                       <a href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" title="WhatsApp" className={circleBtn}>
-                        <WhatsApp className="h-[18px] w-[18px]" />
+                        <WhatsApp className="h-[15px] w-[15px]" />
                       </a>
                     </li>
                   )}
                   {ci.phoneHref && (
                     <li>
                       <a href={ci.phoneHref} aria-label={`Call ${ci.phone}`} title="Call us" className={circleBtn}>
-                        <Phone className="h-[18px] w-[18px]" />
+                        <Phone className="h-[15px] w-[15px]" />
                       </a>
                     </li>
                   )}
                   {ci.emailHref && (
                     <li>
                       <a href={ci.emailHref} aria-label={`Email ${ci.email}`} title="Email us" className={circleBtn}>
-                        <Mail className="h-[18px] w-[18px]" />
+                        <Mail className="h-[15px] w-[15px]" />
                       </a>
                     </li>
                   )}
                   {ci.mapHref && (
                     <li>
                       <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" aria-label="Directions" title="Directions" className={circleBtn}>
-                        <MapPin className="h-[18px] w-[18px]" />
+                        <MapPin className="h-[15px] w-[15px]" />
                       </a>
                     </li>
                   )}
@@ -171,7 +171,7 @@ export default function Footer() {
           {/* 2 · Quick links */}
           <nav aria-label="Footer">
             <ColumnTitle>Quick Links</ColumnTitle>
-            <ul className="space-y-3.5">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-1.5">
               {[
                 { href: "/", label: "Home" },
                 { href: "/games/", label: "Simulator Rooms" },
@@ -198,10 +198,10 @@ export default function Footer() {
           {/* 3 · Opening hours */}
           <div>
             <ColumnTitle>Opening Hours</ColumnTitle>
-            <ul className="space-y-3">
+            <ul className="space-y-1.5">
               {groupHours(hours.days).map((g) => (
-                <li key={g.label} className="flex items-start gap-3 text-[15px]">
-                  <Clock className="mt-[3px] h-4 w-4 shrink-0 text-white" />
+                <li key={g.label} className="flex items-start gap-2.5 text-[14px]">
+                  <Clock className="mt-[3px] h-3.5 w-3.5 shrink-0 text-white" />
                   <span className="flex flex-1 flex-wrap justify-between gap-x-4 gap-y-0.5">
                     <span className="text-white/90">{g.label}</span>
                     <span className="font-medium text-white/90 tabular-nums">{g.hours}</span>
@@ -209,30 +209,30 @@ export default function Footer() {
                 </li>
               ))}
             </ul>
-            {hours.note && <p className="mt-4 text-[13px] leading-relaxed text-white/90">{hours.note}</p>}
+            {hours.note && <p className="mt-2 text-[12.5px] leading-relaxed text-white/90">{hours.note}</p>}
           </div>
 
           {/* 4 · Contact */}
           <div>
             <ColumnTitle>Contact</ColumnTitle>
-            <ul className="space-y-6">
+            <ul className="space-y-2.5">
               {contactItems.map(({ Icon, label, value, href, external }) => (
-                <li key={label} className="flex gap-4">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white ring-1 ring-white/10">
-                    <Icon className="h-[18px] w-[18px]" />
+                <li key={label} className="flex items-center gap-3">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/[0.08] text-white ring-1 ring-white/15">
+                    <Icon className="h-[15px] w-[15px]" />
                   </span>
-                  <span className="min-w-0 pt-0.5">
-                    <span className="block text-[14px] font-bold text-paper">{label}</span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block text-[11.5px] font-bold tracking-wide text-white uppercase">{label}</span>
                     {href ? (
                       <a
                         href={href}
                         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className="mt-1 block text-[15px] break-words text-white/90 transition-colors hover:text-white"
+                        className="block text-[14px] break-words text-white/90 transition-colors hover:text-white"
                       >
                         {value}
                       </a>
                     ) : (
-                      <span className="mt-1 block text-[15px] break-words text-white/90">{value}</span>
+                      <span className="block text-[14px] break-words text-white/90">{value}</span>
                     )}
                   </span>
                 </li>
@@ -242,8 +242,8 @@ export default function Footer() {
         </div>
 
         {/* bottom bar */}
-        <div className="border-t border-white/10 py-7">
-          <p className="text-center text-[13px] text-white/90">
+        <div className="border-t border-white/15 py-3.5">
+          <p className="text-center text-[12.5px] text-white/90">
             Copyright © {brand.name} {year} All Rights Reserved
           </p>
         </div>

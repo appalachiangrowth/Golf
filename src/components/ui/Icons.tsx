@@ -220,6 +220,15 @@ export const ChevronLeft = (p: IconProps) => (
     <path d="m15 5-7 7 7 7" />
   </Base>
 );
+/** Golf club (iron) */
+export const GolfClub = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M18.5 2.5 10 16" />
+    <path d="M10 16 6.2 18.2c-.9.5-.6 1.8.4 1.8h3.9c.9 0 1.5-.9 1.1-1.7L10 16Z" />
+    <circle cx="17" cy="18.2" r="2.3" />
+  </Base>
+);
+
 export const ChevronRight = (p: IconProps) => (
   <Base {...p}>
     <path d="m9 6 6 6-6 6" />
