@@ -26,7 +26,7 @@ export default function Navbar() {
   const pathname = usePathname() ?? "/";
   const isHome = isActive(pathname, "/");
   const { bookings, hydrated, openBooking, openDrawer } = useLounge();
-  const { user, isAdmin, logout, ready } = useAuth();
+  const { user, logout, ready } = useAuth();
   const site = useSite();
   const BRAND = site.content.brand;
   const ci = site.contactInfo;
@@ -124,19 +124,6 @@ export default function Navbar() {
                 <span className="sr-only xl:hidden">Call {ci.phone}</span>
               </a>
             )}
-            {ready && isAdmin && (
-              <Link
-                href="/admin"
-                className={cn(
-                  "hidden h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] whitespace-nowrap font-semibold tracking-[0.04em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
-                  overlay ? "border-white/25 text-white hover:bg-white/10" : "border-gold/50 bg-champagne/40 text-forest hover:bg-champagne",
-                )}
-              >
-                <span className={cn("h-1.5 w-1.5 rounded-full", overlay ? "bg-[#C5A059]" : "bg-gold")} />
-                <span className="2xl:hidden">Admin</span>
-                <span className="hidden 2xl:inline">Admin Panel</span>
-              </Link>
-            )}
             {ready &&
               (user ? (
                 <button
@@ -172,7 +159,7 @@ export default function Navbar() {
               )}
             >
               <Calendar className="h-4 w-4 xl:hidden" aria-hidden />
-              <span className="sr-only xl:not-sr-only">My Bookings</span>
+              <span className="sr-only xl:not-sr-only xl:whitespace-nowrap">My Bookings</span>
               <span
                 className={cn(
                   "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
@@ -233,16 +220,6 @@ export default function Navbar() {
                     </Link>
                   );
                 })}
-                {ready && isAdmin && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between border-b border-line py-4 text-[15px] font-semibold text-forest outline-none"
-                  >
-                    Admin Panel
-                    <span className="h-1.5 w-1.5 rounded-full bg-gold" />
-                  </Link>
-                )}
                 {ready &&
                   (user ? (
                     <button

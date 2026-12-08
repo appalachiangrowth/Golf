@@ -33,6 +33,8 @@ export const PHOTOS = {
   // unsplash.com/photos/h7aVq-7FfPw: golf swing
   lessonsHero: { id: "photo-1535132011086-b8818f016104", alt: "Golfer in a full swing" },
   // unsplash.com/photos/lPO0nRPSPIA: putter behind a ball on indoor turf
+  /** Lesson inquiry background — golf ball on a tee, sunlit fairway (Unsplash, free licence) */
+  lessonInquiry: { id: "photo-1576555928619-03d62a29e4a1", alt: "Golf ball on a tee on a sunny fairway", position: "30% 72%" },
   analysis: { id: "photo-1763043445102-0766411b505d", alt: "Putter lined up behind a golf ball on indoor turf" },
   // unsplash.com/photos/WdWmF-FOupU: club room with green chesterfield sofa
   membership: { id: "photo-1756981168649-0e3c3c8a32f3", alt: "Club room with a green leather chesterfield sofa" },

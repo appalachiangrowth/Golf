@@ -66,6 +66,18 @@ export const Play = (p: IconProps) => (
     <path d="M10 8.5l5 3.5-5 3.5z" fill="currentColor" />
   </Base>
 );
+/** Golfer at the top of the swing */
+export const Golfer = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="10.5" cy="3.6" r="1.7" />
+    <path d="M10.4 6.1 9.6 12.6 7.4 21" />
+    <path d="M9.6 12.6l3.3 3.6-.6 4.8" />
+    <path d="M10.2 7.8l3.6-1.6 3.4-3.9" />
+    <path d="M10.2 7.8l3.1 1.4" />
+    <path d="M6.5 21h2M11.4 21h2" />
+  </Base>
+);
+
 export const Target = (p: IconProps) => (
   <Base {...p}>
     <circle cx="12" cy="12" r="9" />

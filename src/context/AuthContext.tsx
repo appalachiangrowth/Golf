@@ -17,8 +17,9 @@ interface AuthState {
 
 const AuthContext = createContext<AuthState | null>(null);
 
-/** Pre-fill booking forms / "My Bookings" with the signed-in guest's details. */
+/** Pre-fill booking forms / "My Bookings" with the signed-in guest's details (customers only — never staff/admin accounts). */
 function linkGuestDetails(user: AuthUser) {
+  if (user.role === "ADMIN") return;
   saveSession({
     name: `${user.firstName} ${user.lastName}`.trim(),
     email: user.email ?? "",

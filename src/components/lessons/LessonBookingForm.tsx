@@ -1,11 +1,14 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Reveal from "@/components/ui/Reveal";
 import { Eyebrow } from "@/components/ui/PageHero";
-import { Check, Trash } from "@/components/ui/Icons";
+import { ArrowRight, Check, Golfer, Target, Trash, Trophy } from "@/components/ui/Icons";
+import { useAuth } from "@/context/AuthContext";
+import { PHOTOS, unsplashUrl } from "@/data/media";
 import { useSite } from "@/context/SiteContext";
 import { useLounge } from "@/context/LoungeContext";
 import {
@@ -23,11 +26,20 @@ import type { LessonInquiry } from "@/types/lounge";
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={className}>
-      <span className="mb-2 block text-[12px] font-medium tracking-[0.04em] text-mute">{label}</span>
+      <span className="mb-2 block text-[13px] font-medium text-body">{label}</span>
       {children}
     </label>
   );
 }
+
+/** inputs inside the white card: pure white, a touch taller and rounder */
+const input = "field !rounded-xl !bg-white !py-3.5 shadow-[0_1px_2px_rgb(15_61_46/0.04)]";
+
+const FEATURES = [
+  { Icon: Golfer, label: ["Expert", "Coaching"] },
+  { Icon: Target, label: ["Personalized", "Programs"] },
+  { Icon: Trophy, label: ["Improve", "Your Game"] },
+];
 
 export default function LessonBookingForm() {
   const lessonContent = useSite().content.lessons;
@@ -37,6 +49,7 @@ export default function LessonBookingForm() {
   const LESSON_COACH_NAME = lessonContent.coachName;
   const packageName = (id: string) => LESSON_PACKAGES.find((p) => p.id === id)?.name ?? id;
   const { lessons, session } = useLounge();
+  const { isAdmin, ready: authReady } = useAuth();
   const [packageId, setPackageId] = useState<string>(LESSON_PACKAGES[0]?.id ?? "");
   const [skillLevel, setSkillLevel] = useState(SKILL_LEVELS[0] ?? "");
   const [date, setDate] = useState("");
@@ -57,14 +70,15 @@ export default function LessonBookingForm() {
   }, []);
 
   useEffect(() => {
-    if (session) {
+    // Pre-fill from a customer's saved details — never from a signed-in admin/staff account
+    if (session && authReady && !isAdmin) {
       const [first = "", ...rest] = session.name.split(" ");
       setFirstName((n) => n || first);
       setLastName((n) => n || rest.join(" "));
       setEmail((e) => e || session.email);
       setPhone((p) => p || session.phone || "");
     }
-  }, [session]);
+  }, [session, authReady, isAdmin]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -98,22 +112,83 @@ export default function LessonBookingForm() {
     }
   }
 
+  const bg = PHOTOS.lessonInquiry;
+
+  // Desktop: place the photo so the ball on the tee always sits just below the feature row,
+  // whatever the heading wraps to. In the 4:3 photo the ball's centre is 34.5% of the width
+  // from the top and its radius ≈ 9.6% of the width.
+  const sectionRef = useRef<HTMLElement>(null);
+  const featuresRef = useRef<HTMLUListElement>(null);
+  const [photoTop, setPhotoTop] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const section = sectionRef.current;
+    const features = featuresRef.current;
+    if (!section || !features) return;
+    const place = () => {
+      const w = section.clientWidth;
+      const featuresBottom = features.getBoundingClientRect().bottom - section.getBoundingClientRect().top;
+      const ideal = featuresBottom + 36 + 0.096 * w - 0.345 * w; // ball top 36px under the features
+      const lowest = section.clientHeight - 0.75 * w; // never leave a gap at the bottom
+      setPhotoTop(Math.max(ideal, lowest));
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(section);
+    ro.observe(features);
+    return () => ro.disconnect();
+  }, []);
+
   return (
-    <section id="book-lesson" className="scroll-mt-20 py-24 lg:py-32">
-      <div className="mx-auto grid max-w-7xl gap-14 px-6 sm:px-8 lg:grid-cols-12 lg:gap-20">
-        <Reveal className="lg:col-span-5">
+    <section ref={sectionRef} id="book-lesson" className="relative isolate scroll-mt-20 overflow-hidden">
+      {/* full-bleed sunlit fairway */}
+      <div aria-hidden className="absolute inset-0 -z-10 bg-[#FAF9F6]">
+        {/* phones / tablets: photo covers the section behind a light veil */}
+        <div className="absolute inset-0 lg:hidden">
+          <Image src={unsplashUrl(bg.id, 1600)} alt="" fill sizes="100vw" className="block object-cover" style={{ objectPosition: bg.position }} />
+          <div className="absolute inset-0 bg-[#FAF9F6]/80" />
+        </div>
+        {/* desktop: the 4:3 photo spans the full width and is anchored so the ball on the tee
+            always sits low in the left column, under the feature row (as in the design) */}
+        <div
+          className="absolute inset-x-0 top-[calc(700px-34.5vw)] hidden aspect-[4/3] lg:block"
+          style={photoTop === null ? undefined : { top: photoTop }}
+        >
+          <Image src={unsplashUrl(bg.id, 2400)} alt="" fill sizes="100vw" className="block object-cover" />
+          {/* hazy top edge blending into the page */}
+          <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-[#FAF9F6] to-transparent" />
+        </div>
+        {/* soft light fade behind the heading so the dark-green type stays crisp; the ball below stays clear */}
+        <div className="absolute inset-y-0 left-0 hidden w-[62%] bg-gradient-to-b from-[#FAF9F6] via-[#FAF9F6]/75 via-40% to-transparent to-[62%] [mask-image:linear-gradient(to_right,black_55%,transparent)] lg:block" />
+        <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/10 to-transparent" />
+      </div>
+
+      <div className="mx-auto grid max-w-7xl gap-14 px-6 py-24 sm:px-8 lg:grid-cols-12 lg:items-start lg:gap-16 lg:py-32">
+        <Reveal className="lg:col-span-5 lg:pt-4">
           <Eyebrow>Lesson Inquiry</Eyebrow>
-          <h2 className="display mt-6 text-4xl text-ink sm:text-5xl">
+          <h2 className="display mt-6 text-[2.75rem] leading-[1.02] text-ink sm:text-6xl">
             Work with a <span className="text-forest italic">{LESSON_COACH_NAME}</span>
           </h2>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-body">
-            Choose a lesson or package and a preferred time. *Ask about discounted junior rates.
+          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink/85">
+            Choose a lesson or package and a preferred time. Ask about discounted junior rates.
           </p>
 
+          <ul ref={featuresRef} className="mt-10 grid max-w-md grid-cols-3 divide-x divide-gold/50">
+            {FEATURES.map(({ Icon, label }) => (
+              <li key={label.join(" ")} className="flex flex-col items-center gap-3 px-2 text-center">
+                <Icon className="h-9 w-9 text-forest drop-shadow-[0_0_8px_rgb(250_249_246/0.95)]" strokeWidth={1.6} />
+                <span className="text-[15px] leading-snug font-medium text-ink [text-shadow:0_0_10px_#FAF9F6,0_0_18px_rgb(250_249_246/0.9)]">
+                  {label[0]}
+                  <br />
+                  {label[1]}
+                </span>
+              </li>
+            ))}
+          </ul>
+
           {lessons.length > 0 && (
-            <div className="mt-12">
+            <div className="mt-12 max-w-md rounded-2xl bg-white/85 p-5 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
               <p className="text-[11px] font-semibold tracking-[0.2em] text-ink uppercase">Your requests</p>
-              <ul className="mt-4 border-t border-line">
+              <ul className="mt-3 border-t border-line">
                 <AnimatePresence initial={false}>
                   {lessons.map((l) => (
                     <motion.li
@@ -122,7 +197,7 @@ export default function LessonBookingForm() {
                       initial={{ opacity: 0 }}
                       animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
-                      className="flex items-center justify-between gap-3 border-b border-line py-4 text-sm"
+                      className="flex items-center justify-between gap-3 border-b border-line py-3.5 text-sm last:border-b-0"
                     >
                       <span>
                         <span className="font-medium text-ink">{packageName(l.focus)}</span>
@@ -150,7 +225,7 @@ export default function LessonBookingForm() {
         </Reveal>
 
         <Reveal delay={0.08} className="lg:col-span-7">
-          <div className="rounded-2xl border border-line bg-paper p-8 sm:p-10">
+          <div className="rounded-3xl bg-white/95 p-7 shadow-xl shadow-[rgb(15_61_46/0.12)] ring-1 ring-black/5 backdrop-blur-sm sm:p-10">
             <AnimatePresence mode="wait">
               {saved ? (
                 <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="py-8 text-center">
@@ -167,15 +242,22 @@ export default function LessonBookingForm() {
                   </Button>
                 </motion.div>
               ) : (
-                <motion.form key="form" onSubmit={submit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid gap-6 sm:grid-cols-2">
+                <motion.form
+                  key="form"
+                  onSubmit={submit}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="grid gap-x-6 gap-y-6 sm:grid-cols-2"
+                >
                   <Field label="First Name">
-                    <input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="ex. Mike" className="field" />
+                    <input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="ex. Mike" autoComplete="given-name" className={input} />
                   </Field>
                   <Field label="Last Name">
-                    <input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="ex. Scott" className="field" />
+                    <input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder="ex. Scott" autoComplete="family-name" className={input} />
                   </Field>
                   <Field label="Email">
-                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ex. Email" className="field" />
+                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ex. Email" autoComplete="email" className={input} />
                   </Field>
                   <Field label="WhatsApp number (optional)">
                     <input
@@ -185,11 +267,11 @@ export default function LessonBookingForm() {
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       placeholder="ex. +1 555 123 4567"
-                      className="field"
+                      className={input}
                     />
                   </Field>
                   <Field label="Lesson or package" className="sm:col-span-2">
-                    <select value={packageId} onChange={(e) => setPackageId(e.target.value)} className="field">
+                    <select value={packageId} onChange={(e) => setPackageId(e.target.value)} className={input}>
                       {LESSON_PACKAGES.map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name} — {p.price}
@@ -198,17 +280,17 @@ export default function LessonBookingForm() {
                     </select>
                   </Field>
                   <Field label="Preferred date">
-                    <input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} className="field" />
+                    <input type="date" min={minDate} value={date} onChange={(e) => setDate(e.target.value)} className={input} />
                   </Field>
                   <Field label="Preferred time">
-                    <select value={time} onChange={(e) => setTime(e.target.value)} className="field">
+                    <select value={time} onChange={(e) => setTime(e.target.value)} className={input}>
                       {LESSON_TIMES.map((t) => (
                         <option key={t}>{t}</option>
                       ))}
                     </select>
                   </Field>
                   <Field label="Skill level" className="sm:col-span-2">
-                    <select value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} className="field">
+                    <select value={skillLevel} onChange={(e) => setSkillLevel(e.target.value)} className={input}>
                       {SKILL_LEVELS.map((s) => (
                         <option key={s}>{s}</option>
                       ))}
@@ -216,10 +298,15 @@ export default function LessonBookingForm() {
                   </Field>
                   {error && <p className="text-sm text-red-700 sm:col-span-2">{error}</p>}
                   <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 sm:col-span-2">
-                    <p className="text-xs text-mute">No account needed — we&apos;ll confirm by email or WhatsApp.</p>
-                    <Button type="submit" variant="dark" size="lg" disabled={submitting}>
+                    <p className="text-[13px] text-body">No account needed — we&apos;ll confirm by email or WhatsApp.</p>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="inline-flex h-12 items-center gap-2 rounded-full bg-forest px-7 text-[15px] font-semibold text-white shadow-lg shadow-[rgb(15_61_46/0.25)] transition hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:outline-none disabled:opacity-60"
+                    >
                       {submitting ? "Sending…" : "Submit"}
-                    </Button>
+                      {!submitting && <ArrowRight className="h-4 w-4" />}
+                    </button>
                   </div>
                 </motion.form>
               )}
