@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DAY_NAMES } from "@/lib/hours";
+import { DEFAULT_CONTENT } from "@/data/siteDefaults";
 import { businessContact, formatPhoneDisplay } from "@/lib/contact";
 import { ExternalLink, Mail, MapPin, Phone } from "@/components/ui/Icons";
-import { Card, Field, HourSelect, Loading, MediaField, NumberInput, PageIntro, Repeater, SaveBar, StringList, TextArea, TextInput, Toggle, useContentSections } from "./fields";
+import { Card, Field, HourSelect, Loading, MediaField, NumberInput, PageIntro, Repeater, SaveBar, SlideshowField, StringList, TextArea, TextInput, Toggle, useContentSections } from "./fields";
 
 const SITE = (path: string, label: string) => (
   <Link href={path} target="_blank" className="font-medium text-forest underline underline-offset-4">
@@ -91,7 +92,24 @@ function HeroEditor() {
             <TextInput label="Secondary button link" value={h.secondaryHref} onChange={(v) => set({ secondaryHref: v })} max={200} placeholder="/games/" />
           </div>
         </Card>
-        <Card title="Background media" text="Upload a video (MP4/WebM, up to 60 MB) or an image. Leave empty for the built-in photo slideshow.">
+        <Card
+          title="Background slideshow"
+          text="The photos that crossfade behind the headline on the home page. Upload your own, change the order with the arrows, or remove any you don’t want."
+        >
+          {h.mediaUrl && (
+            <p className="mb-4 rounded-lg bg-champagne/60 px-4 py-2.5 text-[12.5px] text-ink">
+              A background video/image is set below, so it is shown <strong>instead of</strong> this slideshow. Remove it to use the slideshow.
+            </p>
+          )}
+          <SlideshowField
+            slides={h.slides}
+            onChange={(slides) => set({ slides })}
+            slideMs={h.slideMs}
+            onSpeedChange={(slideMs) => set({ slideMs })}
+            defaults={DEFAULT_CONTENT.hero.slides}
+          />
+        </Card>
+        <Card title="Background video or single image (optional)" text="Upload a video (MP4/WebM, up to 60 MB) or one image to use instead of the slideshow. Leave empty to show the slideshow.">
           <MediaField label="Hero video or image" value={h.mediaUrl} onChange={(v) => set({ mediaUrl: v })} accept="video/mp4,video/webm,image/*" hint="Videos play muted and loop. Keep them short (10–30 s) for fast loading." />
         </Card>
         <Card title="Highlight pills" text="The small bar at the bottom of the hero. Use {rooms} to show the number of active rooms.">

@@ -24,8 +24,26 @@ export const DEFAULT_CONTENT = {
     primaryCta: "Book Activity",
     secondaryCta: "View Simulator Rooms",
     secondaryHref: "/games/",
-    /** MP4/WebM video or an image; empty = built-in photo slideshow */
+    /** MP4/WebM video or a single image; when set it replaces the slideshow */
     mediaUrl: "",
+    /** Background slideshow (crossfading photos) shown when no hero video/image is set. */
+    slides: [
+      "https://images.unsplash.com/photo-1762952078331-a680492cffe3?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1763042485152-90f540ca8704?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1762955178856-dfd83bdbed45?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1762951633228-46014b766e8b?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1535132011086-b8818f016104?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1762951498879-8cadfba269ab?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1704863619926-ff5427e043aa?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1550707227-6140ec0a5044?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1763043445102-0766411b505d?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1763002487829-a177254d758e?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1578510933691-7e3ac75257c1?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1562204320-31975a5e09ce?auto=format&fit=crop&w=2400&q=80",
+      "https://images.unsplash.com/photo-1756981168649-0e3c3c8a32f3?auto=format&fit=crop&w=2400&q=80",
+    ],
+    /** How long each slideshow photo stays on screen, in milliseconds */
+    slideMs: 1500,
     pills: ["Simulator Rooms", "{rooms} Private Bays", "4K Launch Monitors"],
   },
 

@@ -6,64 +6,33 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useSite } from "@/context/SiteContext";
 import { isVideo, mediaUrl } from "@/services/content";
-import { PHOTOS, unsplashUrl, type PhotoDef } from "@/data/media";
 import { ArrowRight, Chart, Flag, Play, Users } from "@/components/ui/Icons";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-/** Used when no hero media is set in the Admin Panel: drop an MP4 here and it takes over. */
-const DEFAULT_HERO_VIDEO = "/videos/hero-lounge.mp4";
-
-/** Extra hero-only frames (free under the Unsplash License). */
-const EXTRA: Record<string, PhotoDef> = {
-  // unsplash.com/photos/ne9A1Iezshs: putting green set up in a living room
-  livingGreen: { id: "photo-1762955178856-dfd83bdbed45", alt: "" },
-  // unsplash.com/photos/h58RSCTn2vI: indoor putting green with balls and club
-  indoorGreen: { id: "photo-1762951498879-8cadfba269ab", alt: "" },
-  // unsplash.com/photos/3TYtq5hmQqM: ball dispenser on green turf
-  dispenser: { id: "photo-1763002487829-a177254d758e", alt: "" },
-  // unsplash.com/photos/uy5ZEqUOscs: close-up of a golf ball
-  ballClose: { id: "photo-1562204320-31975a5e09ce", alt: "" },
-};
-
-/** Fallback slideshow: 13 frames × 1.5s ≈ a 20-second loop. */
-const SLIDES: PhotoDef[] = [
-  PHOTOS.homeHero,
-  PHOTOS.room1,
-  EXTRA.livingGreen,
-  PHOTOS.games,
-  PHOTOS.lessonsHero,
-  EXTRA.indoorGreen,
-  PHOTOS.room2,
-  PHOTOS.craft,
-  PHOTOS.analysis,
-  EXTRA.dispenser,
-  PHOTOS.room3,
-  EXTRA.ballClose,
-  PHOTOS.membership,
-];
-const SLIDE_MS = 1500;
 /** how many upcoming frames to preload (keeps first load light) */
 const PRELOAD_AHEAD = 2;
 
 const PILL_ICONS = [Flag, Users, Chart, Flag];
 
 /** Crossfading, slowly zooming photo slideshow shown until (or unless) the video plays. */
-function Slideshow({ paused }: { paused: boolean }) {
+function Slideshow({ paused, slides, slideMs }: { paused: boolean; slides: string[]; slideMs: number }) {
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
-    if (paused || reduce) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % SLIDES.length), SLIDE_MS);
+    if (paused || reduce || slides.length < 2) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), slideMs);
     return () => window.clearInterval(id);
-  }, [paused, reduce]);
+  }, [paused, reduce, slides.length, slideMs]);
+
+  const current = slides[index % slides.length];
 
   return (
     <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_20%,#1E5C45_0%,#14532D_45%,#0A2A1F_100%)]">
       <AnimatePresence initial={false}>
-        {!failed[index] && (
+        {current && !failed[index] && (
           <motion.div
             key={index}
             className="absolute inset-0"
@@ -72,11 +41,11 @@ function Slideshow({ paused }: { paused: boolean }) {
             exit={{ opacity: 0 }}
             transition={{
               opacity: { duration: 0.6, ease: "easeInOut" },
-              scale: { duration: (SLIDE_MS + 600) / 1000, ease: "linear" },
+              scale: { duration: (slideMs + 600) / 1000, ease: "linear" },
             }}
           >
             <Image
-              src={unsplashUrl(SLIDES[index].id, 2400)}
+              src={mediaUrl(current) ?? current}
               alt=""
               fill
               priority={index === 0}
@@ -89,9 +58,10 @@ function Slideshow({ paused }: { paused: boolean }) {
       </AnimatePresence>
       {/* preload the next frames so crossfades never flash */}
       <div className="sr-only" aria-hidden>
-        {Array.from({ length: PRELOAD_AHEAD }, (_, k) => SLIDES[(index + k + 1) % SLIDES.length]).map((s) => (
-          <Image key={s.id} src={unsplashUrl(s.id, 2400)} alt="" width={16} height={9} sizes="100vw" loading="eager" />
-        ))}
+        {slides.length > 1 &&
+          Array.from({ length: Math.min(PRELOAD_AHEAD, slides.length - 1) }, (_, k) => slides[(index + k + 1) % slides.length]).map((src, k) => (
+            <Image key={`${k}-${src}`} src={mediaUrl(src) ?? src} alt="" width={16} height={9} sizes="100vw" loading="eager" />
+          ))}
       </div>
     </div>
   );
@@ -102,7 +72,7 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
   const hero = content.hero;
   const media = mediaUrl(hero.mediaUrl);
   const heroImage = media && !isVideo(media) ? media : null;
-  const heroVideo = media ? (isVideo(media) ? media : null) : DEFAULT_HERO_VIDEO;
+  const heroVideo = media && isVideo(media) ? media : null;
   const pills = hero.pills.map((label, i) => ({ Icon: PILL_ICONS[i % PILL_ICONS.length], label: fill(label) }));
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
@@ -115,7 +85,7 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
         {heroImage ? (
           <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover" />
         ) : (
-          <Slideshow paused={videoReady} />
+          <Slideshow paused={videoReady} slides={hero.slides} slideMs={hero.slideMs} />
         )}
         {heroVideo && !videoFailed && (
           <video

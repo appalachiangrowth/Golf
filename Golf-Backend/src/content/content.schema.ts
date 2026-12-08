@@ -78,6 +78,8 @@ const SCHEMAS: Record<ContentKey, Schema> = {
     secondaryCta: str(40),
     secondaryHref: url(),
     mediaUrl: url(),
+    slides: arr({ t: 'str', max: 500, min: 1, url: true }, 30),
+    slideMs: int(800, 10000),
     pills: arr(str(40, 1), 4),
   }),
   about: obj({

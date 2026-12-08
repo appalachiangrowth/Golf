@@ -469,3 +469,140 @@ export function Loading({ error }: { error?: string | null }) {
     </div>
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Slideshow manager (hero background photos)                          */
+/* ------------------------------------------------------------------ */
+
+const SLIDE_SPEEDS = [1000, 1500, 2000, 2500, 3000, 4000, 5000, 6000, 8000];
+
+/** Upload, reorder and remove the photos of a crossfading slideshow. */
+export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defaults, max = 30 }: {
+  slides: string[];
+  onChange: (v: string[]) => void;
+  slideMs: number;
+  onSpeedChange: (ms: number) => void;
+  defaults: string[];
+  max?: number;
+}) {
+  const { toast } = useAdmin();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [link, setLink] = useState("");
+  const room = max - slides.length;
+
+  async function uploadMany(files: FileList) {
+    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    if (!list.length) return toast("Choose image files (JPG, PNG, WebP or AVIF).", "error");
+    if (list.length > room) toast(`Only ${room} more photo${room === 1 ? "" : "s"} fit (max ${max}) — the rest were skipped.`, "info");
+    const added: string[] = [];
+    try {
+      for (const [i, file] of list.slice(0, room).entries()) {
+        setBusy(`Uploading ${i + 1} of ${Math.min(list.length, room)}…`);
+        const res = await adminApi.upload(file);
+        added.push(res.url);
+      }
+    } catch (err) {
+      toast(errorMessage(err), "error");
+    } finally {
+      if (added.length) {
+        onChange([...slides, ...added]);
+        toast(`${added.length} photo${added.length === 1 ? "" : "s"} added — click “Save changes” to publish.`, "info");
+      }
+      setBusy(null);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  function addLink() {
+    const v = link.trim();
+    if (!/^(https?:\/\/|\/)\S+$/i.test(v)) return toast("Paste an image link starting with https:// (or a /path in your site).", "error");
+    onChange([...slides, v]);
+    setLink("");
+  }
+
+  const moveTo = (i: number, d: -1 | 1) => {
+    const j = i + d;
+    if (j < 0 || j >= slides.length) return;
+    const next = [...slides];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  };
+
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-[12.5px] font-medium text-ink">
+          {slides.length} photo{slides.length === 1 ? "" : "s"}
+          <span className="ml-2 font-normal text-mute">· one full loop ≈ {Math.round((slides.length * slideMs) / 1000)} s</span>
+        </p>
+        <label className="flex items-center gap-2 text-[12.5px] text-body">
+          Each photo shows for
+          <select value={slideMs} onChange={(e) => onSpeedChange(Number(e.target.value))} className="field !w-auto !py-1.5 !pr-8 !text-[12.5px]">
+            {Array.from(new Set([...SLIDE_SPEEDS, slideMs])).sort((a, b) => a - b).map((ms) => (
+              <option key={ms} value={ms}>
+                {ms / 1000} s
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {slides.length === 0 ? (
+        <p className="mt-4 rounded-xl border border-dashed border-line px-5 py-8 text-center text-sm text-mute">
+          No photos yet — the hero shows a plain green background. Upload a few photos below.
+        </p>
+      ) : (
+        <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+          {slides.map((src, i) => (
+            <li key={`${i}-${src}`} className="group overflow-hidden rounded-xl border border-line bg-white">
+              <div className="relative aspect-video bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(src) ?? src} alt={`Slide ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
+                <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">{i + 1}</span>
+                {i === 0 && <span className="absolute top-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[10.5px] font-semibold text-forest">Shown first</span>}
+              </div>
+              <div className="flex items-center justify-between gap-1 px-2 py-1.5">
+                <div className="flex gap-0.5">
+                  <button type="button" onClick={() => moveTo(i, -1)} disabled={i === 0} className="rounded-md p-1.5 text-mute transition hover:bg-mist hover:text-ink disabled:opacity-30" aria-label={`Move photo ${i + 1} earlier`} title="Move earlier">
+                    <ArrowUp className="h-4 w-4 -rotate-90" />
+                  </button>
+                  <button type="button" onClick={() => moveTo(i, 1)} disabled={i === slides.length - 1} className="rounded-md p-1.5 text-mute transition hover:bg-mist hover:text-ink disabled:opacity-30" aria-label={`Move photo ${i + 1} later`} title="Move later">
+                    <ArrowDown className="h-4 w-4 -rotate-90" />
+                  </button>
+                </div>
+                <button type="button" onClick={() => onChange(slides.filter((_, j) => j !== i))} className="rounded-md p-1.5 text-mute transition hover:bg-red-50 hover:text-red-600" aria-label={`Remove photo ${i + 1}`} title="Remove">
+                  <Trash className="h-4 w-4" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden onChange={(e) => e.target.files && uploadMany(e.target.files)} />
+        <button
+          type="button"
+          onClick={() => input.current?.click()}
+          disabled={!!busy || room <= 0}
+          className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-forest px-5 py-2.5 text-[13px] font-medium text-white transition hover:bg-forest-soft disabled:opacity-50"
+        >
+          <Upload className="h-4 w-4" /> {busy ?? "Upload photos"}
+        </button>
+        <div className="flex min-w-0 flex-1 gap-2">
+          <input value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addLink())} placeholder="…or paste an image link (https://…)" className="field !py-2.5" aria-label="Image link" />
+          <button type="button" onClick={addLink} disabled={!link.trim() || room <= 0} className="shrink-0 rounded-full border border-line px-4 text-[13px] font-medium text-ink transition hover:border-forest disabled:opacity-40">
+            Add
+          </button>
+        </div>
+        <button type="button" onClick={() => onChange([...defaults])} className="shrink-0 text-[12.5px] font-medium text-mute underline underline-offset-4 hover:text-ink">
+          Restore original photos
+        </button>
+      </div>
+      <p className="mt-2 text-[12px] text-mute">
+        Select several photos at once. Landscape photos at least 1920 px wide look best (JPG/PNG/WebP, up to 8 MB each). Up to {max} photos.
+      </p>
+    </div>
+  );
+}
