@@ -279,3 +279,27 @@ export const ExternalLink = (p: IconProps) => (
     <path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" />
   </Base>
 );
+
+/** VR headset — "Virtual Golf" */
+export const VRGoggles = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4.5 8h15A2.5 2.5 0 0 1 22 10.5v4a2.5 2.5 0 0 1-2.5 2.5h-3.2a2 2 0 0 1-1.7-.95l-.9-1.5a2 2 0 0 0-3.4 0l-.9 1.5a2 2 0 0 1-1.7.95H4.5A2.5 2.5 0 0 1 2 14.5v-4A2.5 2.5 0 0 1 4.5 8Z" />
+    <path d="M8 8V6.5M16 8V6.5" />
+  </Base>
+);
+/** Rising bars with an arrow — "Game Analysis" */
+export const ChartUp = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M4 20v-4M9 20v-7M14 20v-5M19 20v-9" strokeWidth={2.4} />
+    <path d="m3.5 11.5 5-5 4 3 7-6M15.5 3.5h4v4" />
+  </Base>
+);
+/** Game controller — simulator rooms */
+export const Gamepad = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M7.5 7h9a5 5 0 0 1 4.9 4l.9 4.6a2.6 2.6 0 0 1-4.5 2.2L15.6 15H8.4l-2.2 2.8a2.6 2.6 0 0 1-4.5-2.2l.9-4.6a5 5 0 0 1 4.9-4Z" />
+    <path d="M7.5 10v3M6 11.5h3" />
+    <circle cx="15.5" cy="10.5" r=".6" fill="currentColor" />
+    <circle cx="17.5" cy="12.5" r=".6" fill="currentColor" />
+  </Base>
+);

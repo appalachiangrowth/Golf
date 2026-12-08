@@ -103,6 +103,7 @@ body {
 .card-lift {
   transition:
     transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    translate 300ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 300ms ease-out,
     border-color 300ms ease-out;
 }
@@ -134,6 +135,7 @@ body {
 .press {
   transition:
     transform 200ms ease-out,
+    translate 300ms ease-out,
     background-color 300ms ease-out,
     color 300ms ease-out,
     box-shadow 300ms ease-out,

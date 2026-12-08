@@ -38,6 +38,12 @@ export const PHOTOS = {
   analysis: { id: "photo-1763043445102-0766411b505d", alt: "Putter lined up behind a golf ball on indoor turf" },
   // unsplash.com/photos/WdWmF-FOupU: club room with green chesterfield sofa
   membership: { id: "photo-1756981168649-0e3c3c8a32f3", alt: "Club room with a green leather chesterfield sofa" },
+  // unsplash.com — sun rising over a fairway and trees (Swing into Precision panels)
+  course: { id: "photo-1709525617237-778500c895a8", alt: "Sun rising over a golf course fairway lined with trees", position: "50% 40%" },
+  // unsplash.com — sunlit green with trees (Plan Your Visit card)
+  courseGreen: { id: "photo-1709525617656-5498eefc7d03", alt: "Sunlit golf green surrounded by trees", position: "65% 55%" },
+  // unsplash.com — lush fairway under a blue sky (fills the golfer silhouette on Games)
+  fairway: { id: "photo-1758190153146-a1507e2e000d", alt: "Lush green fairway with trees and blue sky", position: "50% 70%" },
 } satisfies Record<string, PhotoDef>;
 
 export const ROOM_PHOTOS: Record<string, PhotoDef> = {
