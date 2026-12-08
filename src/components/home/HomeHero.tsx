@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useSite } from "@/context/SiteContext";
-import { isVideo, mediaUrl } from "@/services/content";
+import { mediaUrl } from "@/services/content";
 import { ArrowRight, Chart, Flag, Play, Users } from "@/components/ui/Icons";
 
 const ease = [0.22, 1, 0.36, 1] as const;
@@ -15,26 +15,29 @@ const PRELOAD_AHEAD = 2;
 
 const PILL_ICONS = [Flag, Users, Chart, Flag];
 
-/** Crossfading, slowly zooming photo slideshow shown until (or unless) the video plays. */
-function Slideshow({ paused, slides, slideMs }: { paused: boolean; slides: string[]; slideMs: number }) {
+/** Crossfading, slowly zooming photo slideshow (photos are managed in Admin → Home Hero). */
+function Slideshow({ slides, slideMs }: { slides: string[]; slideMs: number }) {
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
-  const [failed, setFailed] = useState<Record<number, boolean>>({});
+  // photos that fail to load are skipped instead of leaving a blank frame
+  const [failed, setFailed] = useState<Record<string, boolean>>({});
+  const frames = slides.map((src) => mediaUrl(src) ?? src).filter((src) => src && !failed[src]);
+  const count = frames.length;
 
   useEffect(() => {
-    if (paused || reduce || slides.length < 2) return;
-    const id = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), slideMs);
+    if (reduce || count < 2) return;
+    const id = window.setInterval(() => setIndex((i) => (i + 1) % count), slideMs);
     return () => window.clearInterval(id);
-  }, [paused, reduce, slides.length, slideMs]);
+  }, [reduce, count, slideMs]);
 
-  const current = slides[index % slides.length];
+  const current = count ? frames[index % count] : null;
 
   return (
     <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_20%,#1E5C45_0%,#14532D_45%,#0A2A1F_100%)]">
       <AnimatePresence initial={false}>
-        {current && !failed[index] && (
+        {current && (
           <motion.div
-            key={index}
+            key={`${index}-${current}`}
             className="absolute inset-0"
             initial={{ opacity: 0, scale: 1.04 }}
             animate={{ opacity: 1, scale: reduce ? 1.04 : 1.12 }}
@@ -45,22 +48,22 @@ function Slideshow({ paused, slides, slideMs }: { paused: boolean; slides: strin
             }}
           >
             <Image
-              src={mediaUrl(current) ?? current}
+              src={current}
               alt=""
               fill
               priority={index === 0}
               sizes="100vw"
               className="object-cover"
-              onError={() => setFailed((f) => ({ ...f, [index]: true }))}
+              onError={() => setFailed((f) => ({ ...f, [current]: true }))}
             />
           </motion.div>
         )}
       </AnimatePresence>
       {/* preload the next frames so crossfades never flash */}
       <div className="sr-only" aria-hidden>
-        {slides.length > 1 &&
-          Array.from({ length: Math.min(PRELOAD_AHEAD, slides.length - 1) }, (_, k) => slides[(index + k + 1) % slides.length]).map((src, k) => (
-            <Image key={`${k}-${src}`} src={mediaUrl(src) ?? src} alt="" width={16} height={9} sizes="100vw" loading="eager" />
+        {count > 1 &&
+          Array.from({ length: Math.min(PRELOAD_AHEAD, count - 1) }, (_, k) => frames[(index + k + 1) % count]).map((src) => (
+            <Image key={src} src={src} alt="" width={16} height={9} sizes="100vw" loading="eager" onError={() => setFailed((f) => ({ ...f, [src]: true }))} />
           ))}
       </div>
     </div>
@@ -70,38 +73,14 @@ function Slideshow({ paused, slides, slideMs }: { paused: boolean; slides: strin
 export default function HomeHero({ onBook }: { onBook: () => void }) {
   const { content, fill } = useSite();
   const hero = content.hero;
-  const media = mediaUrl(hero.mediaUrl);
-  const heroImage = media && !isVideo(media) ? media : null;
-  const heroVideo = media && isVideo(media) ? media : null;
   const pills = hero.pills.map((label, i) => ({ Icon: PILL_ICONS[i % PILL_ICONS.length], label: fill(label) }));
-  const [videoReady, setVideoReady] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
 
   // z-[3] keeps the ambient golf-ball layer (z-[1]) out of the hero
   return (
     <section className="relative z-[3] flex min-h-[90vh] flex-col overflow-hidden bg-[#0A2A1F]">
-      {/* background: slideshow fallback → video */}
+      {/* background: photo slideshow */}
       <div className="absolute inset-0 z-0">
-        {heroImage ? (
-          <Image src={heroImage} alt="" fill priority sizes="100vw" className="object-cover" />
-        ) : (
-          <Slideshow paused={videoReady} slides={hero.slides} slideMs={hero.slideMs} />
-        )}
-        {heroVideo && !videoFailed && (
-          <video
-            className="absolute inset-0 h-full w-full object-cover transition-opacity duration-1000"
-            style={{ opacity: videoReady ? 1 : 0 }}
-            src={heroVideo}
-            autoPlay
-            muted
-            loop
-            playsInline
-            preload="auto"
-            aria-hidden
-            onCanPlay={() => setVideoReady(true)}
-            onError={() => setVideoFailed(true)}
-          />
-        )}
+        <Slideshow slides={hero.slides} slideMs={hero.slideMs} />
       </div>
 
       {/* legibility overlays */}

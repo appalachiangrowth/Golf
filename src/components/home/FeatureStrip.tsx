@@ -81,14 +81,17 @@ export default function FeatureStrip() {
                   className="group relative flex h-full flex-col overflow-hidden rounded-[28px] border border-[#0F3D2E]/[0.06] bg-white shadow-[0_1px_2px_rgb(15_61_46/0.04),0_8px_16px_-6px_rgb(15_61_46/0.08),0_24px_48px_-12px_rgb(15_61_46/0.18),0_40px_80px_-30px_rgb(197_160_89/0.22)] transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_1px_2px_rgb(15_61_46/0.05),0_12px_24px_-8px_rgb(15_61_46/0.12),0_36px_64px_-16px_rgb(15_61_46/0.26),0_56px_100px_-36px_rgb(197_160_89/0.35)] focus-visible:ring-2 focus-visible:ring-[#C5A059]/50 focus-visible:outline-none"
                 >
                   {/* photo with curved lower edge */}
-                  <div className="relative h-56 overflow-hidden sm:h-60">
-                    <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-[1.06]">
+                  <div className="relative h-56 overflow-hidden bg-white sm:h-60">
+                    {/* the photo stops 12px above the edge (hidden under the white curve anyway) so no sliver of it
+                        can bleed through as a hairline at 125%/150% display scaling */}
+                    <div className="absolute inset-x-0 top-0 bottom-3 transition-transform duration-700 ease-out group-hover:scale-[1.06]">
                       <Photo photo={meta.photo} className="h-full w-full" sizes="(min-width: 1024px) 33vw, 100vw" width={1200} />
                     </div>
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/25 via-transparent to-transparent" />
+                    <div className="absolute inset-x-0 top-0 bottom-3 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
                     {meta.memberCard && <MemberCardOverlay />}
-                    <svg aria-hidden viewBox="0 0 400 60" preserveAspectRatio="none" className="absolute inset-x-0 -bottom-px h-12 w-full">
-                      <path d="M0 60 L0 34 C90 58 210 60 400 0 L400 60Z" fill="#ffffff" />
+                    {/* white curve — overlaps the photo edge by a few px so no hairline shows at 125%/150% display scaling */}
+                    <svg aria-hidden viewBox="0 0 400 64" preserveAspectRatio="none" className="absolute -inset-x-px -bottom-1 h-[52px] w-[calc(100%+2px)]">
+                      <path d="M0 64 L0 34 C90 48 210 50 400 0 L400 64Z" fill="#ffffff" />
                     </svg>
                   </div>
 

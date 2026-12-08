@@ -21,14 +21,19 @@ export const PUBLIC_API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localh
 /** Server-to-server URL (e.g. http://127.0.0.1:4000/api on the VPS); falls back to the public one. */
 const SERVER_API_URL = (process.env.INTERNAL_API_URL || PUBLIC_API_URL).replace(/\/$/, "");
 
-/** API origin without /api — uploaded media is served from here. */
-const API_ORIGIN = PUBLIC_API_URL.replace(/\/api$/, "");
-
-/** Turns "/uploads/x.jpg" into a full URL on the API host; leaves absolute URLs alone. */
+/**
+ * Turns an uploaded file path ("/uploads/x.jpg", as saved by the Admin Panel)
+ * into a URL under the API base — e.g. https://site.com/api/uploads/x.jpg or
+ * http://localhost:4000/api/uploads/x.jpg. Using the API base means uploads
+ * work wherever the API works (same domain behind Nginx, a separate API
+ * domain, or a relative "/api"). Absolute URLs are returned unchanged.
+ */
 export function mediaUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (path.startsWith("/uploads/")) return `${API_ORIGIN}${path}`;
-  return path;
+  const v = path.trim();
+  const m = /^\/(?:api\/)?uploads\/(.+)$/.exec(v);
+  if (m) return `${PUBLIC_API_URL}/uploads/${m[1]}`;
+  return v;
 }
 
 export function isVideo(url: string | null | undefined): boolean {

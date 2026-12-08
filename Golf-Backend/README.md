@@ -61,7 +61,7 @@ Other commands: `npm test` (pricing unit tests), `npx prisma studio` (browse the
 | `JWT_SECRET` | Long random string used to sign login tokens. Required in production. In development a temporary one is generated, which signs everyone out on restart. |
 | `JWT_EXPIRES_IN` | How long a sign-in lasts (default `7d`). |
 | `ADMIN_USERNAME` · `ADMIN_EMAIL` · `ADMIN_PASSWORD` | The first admin account. `npx prisma db seed` creates it, and re-running the seed resets its password to `ADMIN_PASSWORD`. |
-| `UPLOAD_DIR` | Where Admin Panel uploads are stored (default `uploads`) and served from at `/uploads/`. |
+| `UPLOAD_DIR` | Where Admin Panel uploads are stored. Default `uploads`, i.e. `Golf-Backend/uploads` (a relative path is resolved from the backend folder, not from where the API was started). Files are served at `/api/uploads/…`. |
 | `TRUST_PROXY` | Set to `true` behind Nginx or Cloudflare. |
 
 ---
@@ -134,7 +134,22 @@ Everything a manager edits in the Admin Panel is stored in PostgreSQL. The websi
 
 **Rooms:** `Room` now has `description`, `imageUrl`, `peakRate` (an optional price per hour from the peak start hour), and `minDurationHours` / `maxDurationHours` (each 1–6). Admins can add rooms, edit them, and enable or disable them. A disabled room disappears from public booking, and its existing bookings are kept.
 
-**Media uploads:** `POST /api/admin/uploads` accepts JPG, PNG, WebP, GIF or AVIF images up to 8 MB, and MP4 or WebM videos up to 60 MB. Files are saved in `UPLOAD_DIR` (default `./uploads`) and served at `/uploads/…`. On a VPS, keep this folder when you redeploy and include it in your backups.
+**Media uploads:** `POST /api/admin/uploads` accepts JPG, PNG, WebP, GIF or AVIF images up to 8 MB, and MP4 or WebM videos up to 60 MB. Files are saved in `UPLOAD_DIR` (default `Golf-Backend/uploads`) and served at **`/api/uploads/…`**, so they work behind any reverse proxy that forwards `/api` (the older `/uploads/…` path still works too). On a VPS, keep this folder when you redeploy and include it in your backups.
+
+**Nginx:** Nginx rejects request bodies over **1 MB** by default, which makes larger photo uploads fail. The Admin Panel shrinks big photos before uploading (to ≤ 2560 px wide), but still raise the limit in your `server { }` block:
+
+```nginx
+client_max_body_size 64m;          # photos up to 8 MB, videos up to 60 MB
+
+location /api/ {
+    proxy_pass http://127.0.0.1:4000;   # the API keeps the /api prefix
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+The public site hides slideshow photos whose uploaded file is missing, and the Admin Panel marks them as "File missing" so you can remove them.
 
 **Seeding never overwrites edits:** `npx prisma db seed` only creates rooms and content sections that are missing.
 

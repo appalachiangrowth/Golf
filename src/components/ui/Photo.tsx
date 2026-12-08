@@ -42,7 +42,7 @@ export default function Photo({ photo, className, sizes = "(min-width: 1024px) 5
           onLoad={() => setLoaded(true)}
           onError={() => setFailed(true)}
           style={{ objectPosition: photo.position ?? "center" }}
-          className={cn("object-cover transition-opacity duration-700", loaded ? "opacity-100" : "opacity-0")}
+          className={cn("block h-full w-full object-cover transition-opacity duration-700", loaded ? "opacity-100" : "opacity-0")}
         />
       )}
       {failed && (

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useEffect, useState } from "react";
-import { ArrowRight, Flag, Mail, MapPin, Menu, Phone, User, X } from "@/components/ui/Icons";
+import { ArrowRight, Calendar, Flag, Mail, MapPin, Menu, Phone, User, X } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
@@ -54,10 +54,10 @@ export default function Navbar() {
           overlay ? "border-b border-transparent bg-transparent" : "border-b border-neutral-200/70 bg-white/80 backdrop-blur-md",
         )}
       >
-        <nav className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center px-6 sm:px-8 lg:grid-cols-[auto_1fr_auto] lg:gap-6 2xl:grid-cols-[1fr_auto_1fr]">
+        <nav className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center px-6 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-3 xl:gap-6 2xl:grid-cols-[1fr_auto_1fr]">
           {overlay ? (
             /* Home-only overlay wordmark: brass mark + white brand name / INDOOR GOLF */
-            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex items-center gap-2.5 justify-self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#C5A059]/60">
+            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex shrink-0 items-center gap-2.5 justify-self-start whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#C5A059]/60">
               <span className="grid h-8 w-8 place-items-center rounded-full bg-[#C5A059] text-[#0F3D2E]">
                 <Flag className="h-4 w-4" />
               </span>
@@ -69,7 +69,7 @@ export default function Navbar() {
               </span>
             </Link>
           ) : (
-            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex items-baseline gap-2 justify-self-start rounded-md outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
+            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex shrink-0 items-baseline gap-2 justify-self-start whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
               <span className="display text-[22px] leading-none text-forest">{BRAND.logoTop}</span>
               <span className="h-1 w-1 -translate-y-[3px] rounded-full bg-gold" />
               <span className="text-[11px] font-semibold leading-none tracking-[0.42em] text-ink">{BRAND.logoBottom}</span>
@@ -85,7 +85,7 @@ export default function Navbar() {
                     href={l.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex flex-col items-center rounded-full px-4 py-2 text-[13.5px] font-medium tracking-[-0.005em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60",
+                      "relative flex flex-col items-center rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap xl:px-4 font-medium tracking-[-0.005em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60",
                       overlay
                         ? active
                           ? "text-white"
@@ -109,7 +109,7 @@ export default function Navbar() {
             })}
           </ul>
 
-          <div className="flex items-center justify-self-end gap-2 sm:gap-4">
+          <div className="flex shrink-0 items-center justify-self-end gap-2 sm:gap-4 lg:gap-1.5 xl:gap-4">
             {ci.phoneHref && (
               <a
                 href={ci.phoneHref}
@@ -171,7 +171,8 @@ export default function Navbar() {
                 overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
               )}
             >
-              My Bookings
+              <Calendar className="h-4 w-4 xl:hidden" aria-hidden />
+              <span className="sr-only xl:not-sr-only">My Bookings</span>
               <span
                 className={cn(
                   "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
@@ -184,7 +185,7 @@ export default function Navbar() {
             <button
               onClick={() => openBooking()}
               className={cn(
-                "hidden h-10 items-center gap-2 rounded-full px-5 text-[13.5px] whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                "hidden h-10 items-center gap-2 rounded-full px-4 text-[13.5px] whitespace-nowrap xl:px-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
                 overlay ? "bg-[#C5A059] font-semibold text-[#0F3D2E] hover:bg-[#B8924A]" : "bg-ink font-medium text-white hover:bg-forest",
               )}
             >

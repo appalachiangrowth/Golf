@@ -9,6 +9,7 @@ import { errorMessage } from "@/services/loungeStorage";
 import { adminApi } from "@/services/adminApi";
 import type { ContentKey, SiteContentData } from "@/data/siteDefaults";
 import { useAdmin } from "./AdminShell";
+import { describeSize, MAX_UPLOAD_IMAGE_BYTES, prepareImageForUpload, UPLOADABLE_IMAGE_TYPES } from "@/lib/image";
 
 /* ------------------------------------------------------------------ */
 /* Loading / saving CMS sections                                       */
@@ -359,7 +360,7 @@ export function MediaField({ label, value, onChange, accept = "image/*", hint }:
   async function upload(file: File) {
     setBusy(true);
     try {
-      const res = await adminApi.upload(file);
+      const res = await adminApi.upload(await prepareImageForUpload(file));
       onChange(res.url);
       toast(`${res.type === "video" ? "Video" : "Image"} uploaded — remember to save.`, "info");
     } catch (err) {
@@ -489,29 +490,46 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [link, setLink] = useState("");
+  const [broken, setBroken] = useState<Record<string, boolean>>({});
   const room = max - slides.length;
+  const brokenCount = slides.filter((src) => broken[src]).length;
 
   async function uploadMany(files: FileList) {
-    const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
-    if (!list.length) return toast("Choose image files (JPG, PNG, WebP or AVIF).", "error");
-    if (list.length > room) toast(`Only ${room} more photo${room === 1 ? "" : "s"} fit (max ${max}) — the rest were skipped.`, "info");
+    const all = Array.from(files);
+    const rejected: string[] = [];
+    const accepted = all.filter((f) => {
+      if (!UPLOADABLE_IMAGE_TYPES.includes(f.type)) {
+        rejected.push(`“${f.name}” isn’t a JPG, PNG, WebP, AVIF or GIF${/\.hei[cf]$/i.test(f.name) ? " (iPhone HEIC — export it as JPG first)" : ""}`);
+        return false;
+      }
+      return true;
+    });
+    if (accepted.length > room) toast(`Only ${room} more photo${room === 1 ? "" : "s"} fit (max ${max}) — the rest were skipped.`, "info");
+    const queue = accepted.slice(0, Math.max(0, room));
     const added: string[] = [];
-    try {
-      for (const [i, file] of list.slice(0, room).entries()) {
-        setBusy(`Uploading ${i + 1} of ${Math.min(list.length, room)}…`);
+    for (const [i, original] of queue.entries()) {
+      setBusy(`Uploading ${i + 1} of ${queue.length}…`);
+      try {
+        const file = await prepareImageForUpload(original);
+        if (file.size > MAX_UPLOAD_IMAGE_BYTES) {
+          rejected.push(`“${original.name}” is ${describeSize(file.size)} — photos must be 8 MB or smaller`);
+          continue;
+        }
         const res = await adminApi.upload(file);
         added.push(res.url);
+      } catch (err) {
+        rejected.push(`“${original.name}”: ${errorMessage(err)}`);
       }
-    } catch (err) {
-      toast(errorMessage(err), "error");
-    } finally {
-      if (added.length) {
-        onChange([...slides, ...added]);
-        toast(`${added.length} photo${added.length === 1 ? "" : "s"} added — click “Save changes” to publish.`, "info");
-      }
-      setBusy(null);
-      if (input.current) input.current.value = "";
     }
+    if (added.length) {
+      onChange([...slides, ...added]);
+      toast(`${added.length} photo${added.length === 1 ? "" : "s"} uploaded — click “Save changes” to publish.`, "info");
+    }
+    if (rejected.length) {
+      toast(rejected.length === 1 ? `Upload failed — ${rejected[0]}` : `${rejected.length} photos failed: ${rejected.join(" · ")}`, "error");
+    }
+    setBusy(null);
+    if (input.current) input.current.value = "";
   }
 
   function addLink() {
@@ -548,6 +566,17 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
         </label>
       </div>
 
+      {brokenCount > 0 && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-[12.5px] text-red-800">
+          <span>
+            {brokenCount} photo{brokenCount === 1 ? "" : "s"} can’t be loaded (the file is missing on the server). They’re hidden on the website.
+          </span>
+          <button type="button" onClick={() => onChange(slides.filter((src) => !broken[src]))} className="rounded-full bg-red-600 px-3.5 py-1.5 text-[12px] font-semibold text-white hover:bg-red-700">
+            Remove broken photos
+          </button>
+        </div>
+      )}
+
       {slides.length === 0 ? (
         <p className="mt-4 rounded-xl border border-dashed border-line px-5 py-8 text-center text-sm text-mute">
           No photos yet — the hero shows a plain green background. Upload a few photos below.
@@ -557,8 +586,22 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
           {slides.map((src, i) => (
             <li key={`${i}-${src}`} className="group overflow-hidden rounded-xl border border-line bg-white">
               <div className="relative aspect-video bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaUrl(src) ?? src} alt={`Slide ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
+                {broken[src] ? (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-red-50 px-3 text-center">
+                    <span className="text-[12px] font-semibold text-red-700">File missing</span>
+                    <span className="text-[11px] leading-snug text-red-700/80">This image can’t be loaded — remove it.</span>
+                  </div>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={mediaUrl(src) ?? src}
+                    alt={`Slide ${i + 1}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                    onError={() => setBroken((b) => ({ ...b, [src]: true }))}
+                    onLoad={() => broken[src] && setBroken((b) => ({ ...b, [src]: false }))}
+                  />
+                )}
                 <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">{i + 1}</span>
                 {i === 0 && <span className="absolute top-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[10.5px] font-semibold text-forest">Shown first</span>}
               </div>
@@ -581,7 +624,7 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
       )}
 
       <div className="mt-5 flex flex-col gap-3 lg:flex-row lg:items-center">
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,image/avif,image/gif" multiple hidden onChange={(e) => e.target.files && uploadMany(e.target.files)} />
+        <input ref={input} type="file" accept={UPLOADABLE_IMAGE_TYPES.join(",")} multiple hidden onChange={(e) => e.target.files && uploadMany(e.target.files)} />
         <button
           type="button"
           onClick={() => input.current?.click()}
@@ -601,7 +644,7 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
         </button>
       </div>
       <p className="mt-2 text-[12px] text-mute">
-        Select several photos at once. Landscape photos at least 1920 px wide look best (JPG/PNG/WebP, up to 8 MB each). Up to {max} photos.
+        Select several photos at once (JPG, PNG, WebP, AVIF). Landscape photos at least 1920 px wide look best — large photos are automatically resized to 2560 px before uploading. Up to {max} photos.
       </p>
     </div>
   );

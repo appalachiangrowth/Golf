@@ -51,9 +51,17 @@ export class AppConfigService {
   }
 
   /** Folder for images/videos uploaded in the Admin Panel (served at /uploads). */
+  /**
+   * Where Admin Panel uploads are stored. A relative UPLOAD_DIR is resolved from
+   * the backend folder itself (Golf/Golf-Backend), not from wherever the process
+   * was started, so photos never "disappear" when PM2 or a terminal starts the
+   * API from another folder.
+   */
   get uploadDir(): string {
     const dir = this.str('UPLOAD_DIR', 'uploads');
-    return require('path').resolve(process.cwd(), dir);
+    const path = require('path') as typeof import('path');
+    // this file lives in <backend>/src/config (ts) or <backend>/dist/config (built)
+    return path.resolve(__dirname, '..', '..', dir);
   }
 
   get trustProxy(): boolean {

@@ -11,6 +11,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [{ protocol: "https", hostname: "images.unsplash.com" }],
   },
   reactStrictMode: true,
+  // Uploaded photos are stored by the API. Forward /uploads/* to it so older
+  // links like https://your-site/uploads/x.jpg also resolve.
+  async rewrites() {
+    const api = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000/api").replace(/\/$/, "");
+    if (!/^https?:\/\//.test(api)) return [];
+    return [{ source: "/uploads/:path*", destination: `${api}/uploads/:path*` }];
+  },
 };
 
 export default nextConfig;

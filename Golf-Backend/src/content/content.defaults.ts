@@ -26,9 +26,7 @@ export const DEFAULT_CONTENT = {
     primaryCta: 'Book Activity',
     secondaryCta: 'View Simulator Rooms',
     secondaryHref: '/games/',
-    /** MP4/WebM video or a single image; when set it replaces the slideshow */
-    mediaUrl: '',
-    /** Background slideshow (crossfading photos) shown when no hero video/image is set. */
+    /** Background slideshow (crossfading photos) behind the home hero. */
     slides: [
       'https://images.unsplash.com/photo-1762952078331-a680492cffe3?auto=format&fit=crop&w=2400&q=80',
       'https://images.unsplash.com/photo-1763042485152-90f540ca8704?auto=format&fit=crop&w=2400&q=80',

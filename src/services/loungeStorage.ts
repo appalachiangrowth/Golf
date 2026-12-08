@@ -113,10 +113,20 @@ export async function request<T>(path: string, init: RequestInit & { json?: unkn
   const data = await res.json().catch(() => null);
   if (!res.ok) {
     const raw = (data as { message?: string | string[] } | null)?.message;
-    const message = Array.isArray(raw) ? raw[0] : raw || "Something went wrong. Please try again.";
+    const message = Array.isArray(raw) ? raw[0] : raw || statusMessage(res.status);
     throw new ApiError(message, res.status);
   }
   return data as T;
+}
+
+/** Readable messages for errors that come back without a JSON body (e.g. from Nginx). */
+function statusMessage(status: number): string {
+  if (status === 413) return "This file is too large for the server. Try a smaller photo — or ask your host to raise Nginx’s client_max_body_size (e.g. 64m).";
+  if (status === 401 || status === 403) return "Your admin session has expired. Please sign in again.";
+  if (status === 404) return "The server couldn’t find that address. Check NEXT_PUBLIC_API_URL points to the API (ending in /api).";
+  if (status === 429) return "Too many requests — please wait a moment and try again.";
+  if (status === 502 || status === 503 || status === 504) return "The booking service isn’t responding right now. Please make sure the API is running and try again.";
+  return `Something went wrong (error ${status}). Please try again.`;
 }
 
 export function errorMessage(err: unknown): string {

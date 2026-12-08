@@ -35,6 +35,13 @@
   }
 }
 
+html,
+body {
+  /* never allow sideways scrolling; "clip" (unlike "hidden") keeps the sticky header working */
+  overflow-x: clip;
+  max-width: 100%;
+}
+
 html {
   scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;

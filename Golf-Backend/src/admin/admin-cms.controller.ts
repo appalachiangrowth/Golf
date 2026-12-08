@@ -12,6 +12,7 @@ import {
   Post,
   Put,
   UploadedFile,
+  InternalServerErrorException,
   UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
@@ -281,13 +282,19 @@ export class AdminCmsController {
   upload(@UploadedFile() file?: Express.Multer.File) {
     if (!file) throw new BadRequestException('Choose a file to upload');
     const ext = IMAGE_TYPES[file.mimetype] ?? VIDEO_TYPES[file.mimetype];
-    if (!ext) throw new BadRequestException('Upload a JPG, PNG, WebP, GIF or AVIF image, or an MP4/WebM video');
-    if (IMAGE_TYPES[file.mimetype] && file.size > MAX_IMAGE) throw new BadRequestException('Images must be 8 MB or smaller');
+    if (!ext) throw new BadRequestException(`“${file.originalname}” isn’t supported — upload a JPG, PNG, WebP, GIF or AVIF image (iPhone HEIC photos: export as JPG first)`);
+    if (IMAGE_TYPES[file.mimetype] && file.size > MAX_IMAGE) {
+      throw new BadRequestException(`“${file.originalname}” is ${(file.size / 1048576).toFixed(1)} MB — images must be 8 MB or smaller`);
+    }
     const dir = this.config.uploadDir;
     mkdirSync(dir, { recursive: true });
     const base = (file.originalname.replace(extname(file.originalname), '').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) || 'media').replace(/^-|-$/g, '');
     const name = `${Date.now().toString(36)}-${randomBytes(4).toString('hex')}-${base}${ext}`;
-    writeFileSync(join(dir, name), file.buffer);
+    try {
+      writeFileSync(join(dir, name), file.buffer);
+    } catch (err) {
+      throw new InternalServerErrorException(`The server couldn’t save the file (${(err as NodeJS.ErrnoException).code ?? 'write error'}). Check that ${dir} exists and is writable.`);
+    }
     return { url: `/uploads/${name}`, type: VIDEO_TYPES[file.mimetype] ? 'video' : 'image', size: file.size };
   }
 

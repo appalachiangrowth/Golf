@@ -75,7 +75,7 @@ function HeroEditor() {
   const set = (p: Partial<typeof h>) => s.patch("hero", p);
   return (
     <>
-      <PageIntro title="Home Hero" text={<>The first thing visitors see on the {SITE("/", "home page")}: headline, buttons and background media.</>} />
+      <PageIntro title="Home Hero" text={<>The first thing visitors see on the {SITE("/", "home page")}: headline, buttons and the background slideshow.</>} />
       <div className="space-y-6">
         <Card title="Headline">
           <div className="grid gap-5 sm:grid-cols-2">
@@ -96,11 +96,6 @@ function HeroEditor() {
           title="Background slideshow"
           text="The photos that crossfade behind the headline on the home page. Upload your own, change the order with the arrows, or remove any you don’t want."
         >
-          {h.mediaUrl && (
-            <p className="mb-4 rounded-lg bg-champagne/60 px-4 py-2.5 text-[12.5px] text-ink">
-              A background video/image is set below, so it is shown <strong>instead of</strong> this slideshow. Remove it to use the slideshow.
-            </p>
-          )}
           <SlideshowField
             slides={h.slides}
             onChange={(slides) => set({ slides })}
@@ -108,9 +103,6 @@ function HeroEditor() {
             onSpeedChange={(slideMs) => set({ slideMs })}
             defaults={DEFAULT_CONTENT.hero.slides}
           />
-        </Card>
-        <Card title="Background video or single image (optional)" text="Upload a video (MP4/WebM, up to 60 MB) or one image to use instead of the slideshow. Leave empty to show the slideshow.">
-          <MediaField label="Hero video or image" value={h.mediaUrl} onChange={(v) => set({ mediaUrl: v })} accept="video/mp4,video/webm,image/*" hint="Videos play muted and loop. Keep them short (10–30 s) for fast loading." />
         </Card>
         <Card title="Highlight pills" text="The small bar at the bottom of the hero. Use {rooms} to show the number of active rooms.">
           <StringList label="Pills" items={h.pills} onChange={(v) => set({ pills: v })} max={4} maxLength={40} addLabel="Add pill" />
