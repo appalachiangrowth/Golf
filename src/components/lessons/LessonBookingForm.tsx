@@ -26,14 +26,14 @@ import type { LessonInquiry } from "@/types/lounge";
 function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
   return (
     <label className={className}>
-      <span className="mb-2 block text-[13px] font-medium text-body">{label}</span>
+      <span className="mb-1 block text-[12.5px] font-medium text-body">{label}</span>
       {children}
     </label>
   );
 }
 
 /** inputs inside the white card: pure white, a touch taller and rounder */
-const input = "field !rounded-xl !bg-white !py-3.5 shadow-[0_1px_2px_rgb(15_61_46/0.04)]";
+const input = "field h-10 !rounded-xl !bg-white !py-2 !text-sm shadow-[0_1px_2px_rgb(15_61_46/0.04)]";
 
 const FEATURES = [
   { Icon: Golfer, label: ["Expert", "Coaching"] },
@@ -114,32 +114,59 @@ export default function LessonBookingForm() {
 
   const bg = PHOTOS.lessonInquiry;
 
-  // Desktop: place the photo so the ball on the tee always sits just below the feature row,
-  // whatever the heading wraps to. In the 4:3 photo the ball's centre is 34.5% of the width
-  // from the top and its radius ≈ 9.6% of the width.
+  // Desktop composition. In the 4:3 photo the ball's top is 25% of the photo's width from the
+  // top, the ball is 19.4% of the width across, and its centre sits 30% from the left. We place
+  // the photo so the ball always sits just under the feature row. On short screens the photo is
+  // scaled down (anchored left) so the whole ball and a bit of the tee still fit; a blurred copy
+  // of the same photo fills the rest of the width behind the form card.
   const sectionRef = useRef<HTMLElement>(null);
   const featuresRef = useRef<HTMLUListElement>(null);
-  const [photoTop, setPhotoTop] = useState<number | null>(null);
+  const [photo, setPhoto] = useState<{ top: number; width: number } | null>(null);
+  const [minHeight, setMinHeight] = useState<number | null>(null);
   useLayoutEffect(() => {
     const section = sectionRef.current;
     const features = featuresRef.current;
     if (!section || !features) return;
+    const BALL_TOP = 0.25, BALL_SIZE = 0.194, TEE_SHOWN = 0.06, GAP = 16;
     const place = () => {
+      if (window.innerWidth < 1024) {
+        setMinHeight(null);
+        setPhoto(null);
+        return;
+      }
       const w = section.clientWidth;
-      const featuresBottom = features.getBoundingClientRect().bottom - section.getBoundingClientRect().top;
-      const ideal = featuresBottom + 36 + 0.096 * w - 0.345 * w; // ball top 36px under the features
-      const lowest = section.clientHeight - 0.75 * w; // never leave a gap at the bottom
-      setPhotoTop(Math.max(ideal, lowest));
+      // layout position of the feature row (ignores the fade-in transform)
+      let featuresBottom = features.offsetHeight;
+      for (let el: HTMLElement | null = features; el && el !== section; el = el.offsetParent as HTMLElement | null) {
+        featuresBottom += el.offsetTop;
+      }
+      // tall enough for the whole ball + a little tee, but never taller than one screen (minus the 64px header)
+      const wanted = featuresBottom + GAP + (BALL_SIZE + TEE_SHOWN) * w;
+      setMinHeight(Math.round(Math.min(wanted, window.innerHeight - 64, 820)));
+      const height = section.clientHeight;
+      const room = height - featuresBottom - GAP;
+      const width = Math.round(Math.max(0.6 * w, Math.min(w, room / (BALL_SIZE + TEE_SHOWN))));
+      const top = Math.round(Math.max(featuresBottom + GAP - BALL_TOP * width, height - 0.75 * width));
+      setPhoto({ top, width });
     };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(section);
     ro.observe(features);
-    return () => ro.disconnect();
+    window.addEventListener("resize", place);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
   }, []);
 
   return (
-    <section ref={sectionRef} id="book-lesson" className="relative isolate scroll-mt-20 overflow-hidden">
+    <section
+      ref={sectionRef}
+      id="book-lesson"
+      className="relative isolate scroll-mt-16 overflow-hidden"
+      style={minHeight ? { minHeight } : undefined}
+    >
       {/* full-bleed sunlit fairway */}
       <div aria-hidden className="absolute inset-0 -z-10 bg-[#FAF9F6]">
         {/* phones / tablets: photo covers the section behind a light veil */}
@@ -147,11 +174,23 @@ export default function LessonBookingForm() {
           <Image src={unsplashUrl(bg.id, 1600)} alt="" fill sizes="100vw" className="block object-cover" style={{ objectPosition: bg.position }} />
           <div className="absolute inset-0 bg-[#FAF9F6]/80" />
         </div>
-        {/* desktop: the 4:3 photo spans the full width and is anchored so the ball on the tee
-            always sits low in the left column, under the feature row (as in the design) */}
+        {/* desktop: blurred copy fills the width; the sharp photo is placed so the ball sits under the features */}
+        <div className="absolute inset-0 hidden lg:block">
+          <Image src={unsplashUrl(bg.id, 1200)} alt="" fill sizes="100vw" className="block scale-110 object-cover object-[70%_70%] blur-[6px]" />
+        </div>
         <div
-          className="absolute inset-x-0 top-[calc(700px-34.5vw)] hidden aspect-[4/3] lg:block"
-          style={photoTop === null ? undefined : { top: photoTop }}
+          className="absolute top-[calc(700px-34.5vw)] left-0 hidden aspect-[4/3] w-full lg:block"
+          style={
+            photo
+              ? {
+                  top: photo.top,
+                  width: photo.width,
+                  ...(photo.width < (sectionRef.current?.clientWidth ?? 0) - 1
+                    ? { maskImage: "linear-gradient(to right, black calc(100% - 180px), transparent)", WebkitMaskImage: "linear-gradient(to right, black calc(100% - 180px), transparent)" }
+                    : {}),
+                }
+              : undefined
+          }
         >
           <Image src={unsplashUrl(bg.id, 2400)} alt="" fill sizes="100vw" className="block object-cover" />
           {/* hazy top edge blending into the page */}
@@ -162,21 +201,21 @@ export default function LessonBookingForm() {
         <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/10 to-transparent" />
       </div>
 
-      <div className="mx-auto grid max-w-7xl gap-14 px-6 py-24 sm:px-8 lg:grid-cols-12 lg:items-start lg:gap-16 lg:py-32">
-        <Reveal className="lg:col-span-5 lg:pt-4">
+      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-10 sm:px-8 lg:grid-cols-12 lg:items-start lg:gap-14 lg:py-10">
+        <Reveal className="lg:col-span-5 lg:pt-2">
           <Eyebrow>Lesson Inquiry</Eyebrow>
-          <h2 className="display mt-6 text-[2.75rem] leading-[1.02] text-ink sm:text-6xl">
+          <h2 className="display mt-4 text-3xl leading-tight text-ink sm:text-4xl lg:text-[2.6rem]">
             Work with a <span className="text-forest italic">{LESSON_COACH_NAME}</span>
           </h2>
-          <p className="mt-6 max-w-md text-[17px] leading-relaxed text-ink/85">
+          <p className="mt-4 max-w-md text-base leading-relaxed text-ink/85">
             Choose a lesson or package and a preferred time. Ask about discounted junior rates.
           </p>
 
-          <ul ref={featuresRef} className="mt-10 grid max-w-md grid-cols-3 divide-x divide-gold/50">
+          <ul ref={featuresRef} className="mt-7 grid max-w-md grid-cols-3 divide-x divide-gold/50">
             {FEATURES.map(({ Icon, label }) => (
-              <li key={label.join(" ")} className="flex flex-col items-center gap-3 px-2 text-center">
-                <Icon className="h-9 w-9 text-forest drop-shadow-[0_0_8px_rgb(250_249_246/0.95)]" strokeWidth={1.6} />
-                <span className="text-[15px] leading-snug font-medium text-ink [text-shadow:0_0_10px_#FAF9F6,0_0_18px_rgb(250_249_246/0.9)]">
+              <li key={label.join(" ")} className="flex flex-col items-center gap-2 px-2 text-center">
+                <Icon className="h-8 w-8 text-forest drop-shadow-[0_0_8px_rgb(250_249_246/0.95)]" strokeWidth={1.6} />
+                <span className="text-[14px] leading-snug font-medium text-ink [text-shadow:0_0_10px_#FAF9F6,0_0_18px_rgb(250_249_246/0.9)]">
                   {label[0]}
                   <br />
                   {label[1]}
@@ -186,7 +225,7 @@ export default function LessonBookingForm() {
           </ul>
 
           {lessons.length > 0 && (
-            <div className="mt-12 max-w-md rounded-2xl bg-white/85 p-5 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
+            <div className="mt-8 max-w-md rounded-2xl bg-white/85 p-4 shadow-sm ring-1 ring-black/5 backdrop-blur-sm">
               <p className="text-[11px] font-semibold tracking-[0.2em] text-ink uppercase">Your requests</p>
               <ul className="mt-3 border-t border-line">
                 <AnimatePresence initial={false}>
@@ -225,10 +264,10 @@ export default function LessonBookingForm() {
         </Reveal>
 
         <Reveal delay={0.08} className="lg:col-span-7">
-          <div className="rounded-3xl bg-white/95 p-7 shadow-xl shadow-[rgb(15_61_46/0.12)] ring-1 ring-black/5 backdrop-blur-sm sm:p-10">
+          <div className="rounded-3xl bg-white/95 p-6 shadow-xl shadow-[rgb(15_61_46/0.12)] ring-1 ring-black/5 backdrop-blur-sm lg:p-7">
             <AnimatePresence mode="wait">
               {saved ? (
-                <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="py-8 text-center">
+                <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="py-6 text-center">
                   <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-forest text-forest">
                     <Check className="h-5 w-5" />
                   </span>
@@ -248,7 +287,7 @@ export default function LessonBookingForm() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="grid gap-x-6 gap-y-6 sm:grid-cols-2"
+                  className="grid gap-x-4 gap-y-3 sm:grid-cols-2"
                 >
                   <Field label="First Name">
                     <input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder="ex. Mike" autoComplete="given-name" className={input} />
@@ -297,12 +336,12 @@ export default function LessonBookingForm() {
                     </select>
                   </Field>
                   {error && <p className="text-sm text-red-700 sm:col-span-2">{error}</p>}
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 sm:col-span-2">
-                    <p className="text-[13px] text-body">No account needed — we&apos;ll confirm by email or WhatsApp.</p>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4 sm:col-span-2">
+                    <p className="text-[12.5px] text-body">No account needed — we&apos;ll confirm by email or WhatsApp.</p>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex h-12 items-center gap-2 rounded-full bg-forest px-7 text-[15px] font-semibold text-white shadow-lg shadow-[rgb(15_61_46/0.25)] transition hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:outline-none disabled:opacity-60"
+                      className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-6 text-[14.5px] font-semibold text-white shadow-lg shadow-[rgb(15_61_46/0.25)] transition hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:outline-none disabled:opacity-60"
                     >
                       {submitting ? "Sending…" : "Submit"}
                       {!submitting && <ArrowRight className="h-4 w-4" />}
