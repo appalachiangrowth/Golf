@@ -11,10 +11,14 @@ interface ModalProps {
   title?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
+  /** replaces the standard title bar (the custom header must render its own close button) */
+  header?: React.ReactNode;
+  /** extra classes for the scrolling body */
+  bodyClassName?: string;
 }
 
 /** Quiet, accessible dialog (Esc or backdrop click to close). */
-export default function Modal({ open, onClose, title, children, className }: ModalProps) {
+export default function Modal({ open, onClose, title, children, className, header, bodyClassName }: ModalProps) {
   // `cn` doesn't merge Tailwind classes, so only apply the default width when
   // the caller hasn't set its own (e.g. the booking modal's sm:max-w-4xl).
   const customWidth = /(^|\s)sm:max-w-/.test(className ?? "");
@@ -50,6 +54,7 @@ export default function Modal({ open, onClose, title, children, className }: Mod
               className,
             )}
           >
+            {header ?? (
             <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
               <div className="text-[15px] font-semibold tracking-[-0.01em]">{title}</div>
               <button
@@ -60,7 +65,8 @@ export default function Modal({ open, onClose, title, children, className }: Mod
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="overflow-x-hidden overflow-y-auto px-6 py-6">{children}</div>
+            )}
+            <div className={cn("overflow-x-hidden overflow-y-auto px-6 py-6", bodyClassName)}>{children}</div>
           </motion.div>
         </motion.div>
       )}

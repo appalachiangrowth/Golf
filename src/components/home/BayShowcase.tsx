@@ -7,21 +7,14 @@ import Reveal from "@/components/ui/Reveal";
 import Photo from "@/components/ui/Photo";
 import { ArrowRight, Calendar, ChevronRight, Scale, Users } from "@/components/ui/Icons";
 import { useSite } from "@/context/SiteContext";
-import { PHOTOS, type PhotoDef } from "@/data/media";
+import { ROOM_SIGN_PHOTOS, type PhotoDef } from "@/data/media";
 import { cn, currency } from "@/lib/format";
 import type { BayId } from "@/types/lounge";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-/** Indoor simulator shots used when a room has no photo of its own (free under the Unsplash License). */
-const SHOWCASE_PHOTOS: PhotoDef[] = [
-  // unsplash.com/photos/d9GBX1a9dQ4: indoor golf room with a course on the big screen
-  { ...PHOTOS.homeHero, position: "60% center" },
-  // unsplash.com/photos/ALIMs7YpmkI: golfer practising a swing indoors on a mat
-  { id: "photo-1762951359246-04032fbbbf55", alt: "Golfer practising indoors on a hitting mat", position: "60% center" },
-  // unsplash.com/photos/V04Gm2rxfEw: indoor chipping setup with a launch monitor beside the mat
-  { id: "photo-1763114696334-6efac2769d6b", alt: "Indoor practice mat with a launch monitor beside the ball", position: "60% center" },
-];
+/** Room photos used when a room has no photo of its own in the Admin Panel. */
+const SHOWCASE_PHOTOS: PhotoDef[] = ROOM_SIGN_PHOTOS;
 
 /** "4-6 Players" → "4 – 6 Players" */
 const prettyCapacity = (s: string) => s.replace(/(\d)\s*[-–]\s*(\d)/g, "$1 – $2");
@@ -60,7 +53,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                     )}
                   >
                     <Photo
-                      photo={{ ...SHOWCASE_PHOTOS[i % SHOWCASE_PHOTOS.length], src: b.imageUrl }}
+                      photo={{ ...SHOWCASE_PHOTOS[i % SHOWCASE_PHOTOS.length], ...(b.imageUrl ? { src: b.imageUrl } : {}) }}
                       className="h-full w-full"
                       sizes="(min-width: 1024px) 50vw, 100vw"
                       width={1600}

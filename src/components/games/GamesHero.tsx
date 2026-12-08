@@ -24,7 +24,7 @@ interface GamesHeroProps {
 }
 
 /** Games page hero — copy and buttons on the left, golfer silhouette in front of a framed room photo on the right. */
-export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCompare, photo = PHOTOS.games }: GamesHeroProps) {
+export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCompare, photo = PHOTOS.bookYourSlot }: GamesHeroProps) {
   const reduce = useReducedMotion();
   const uid = useId().replace(/:/g, "");
   const fairway = unsplashUrl(PHOTOS.fairway.id, 900);

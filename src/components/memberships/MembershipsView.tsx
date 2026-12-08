@@ -62,7 +62,7 @@ export default function MembershipsView() {
     <>
       <PageBanner
         title={becomeMember.title || "Become A Member"}
-        photo={PHOTOS.membership}
+        photo={PHOTOS.membershipHero}
         secondary={{ label: "View Membership", onClick: () => document.getElementById("membership")?.scrollIntoView({ behavior: "smooth" }) }}
         cta={{ label: BRAND.ctaLabel || "Book Activity", onClick: () => openBooking() }}
       />
@@ -74,7 +74,7 @@ export default function MembershipsView() {
         subtext={becomeMember.text}
         cta={{ label: becomeMember.title, onClick: () => document.getElementById("membership")?.scrollIntoView({ behavior: "smooth" }) }}
         secondary={<TextLink onClick={() => openBooking()}>{BRAND.ctaLabel}</TextLink>}
-        photo={PHOTOS.membership}
+        photo={PHOTOS.membershipBecome}
         headingLevel={2}
       />
 

@@ -44,7 +44,29 @@ export const PHOTOS = {
   courseGreen: { id: "photo-1709525617656-5498eefc7d03", alt: "Sunlit golf green surrounded by trees", position: "65% 55%" },
   // unsplash.com — lush fairway under a blue sky (fills the golfer silhouette on Games)
   fairway: { id: "photo-1758190153146-a1507e2e000d", alt: "Lush green fairway with trees and blue sky", position: "50% 70%" },
+  // Salem Golf Zone's own images (public/images)
+  lessonsHero2: { id: "", src: "/images/lessons-hero.jpg", alt: "Coach adjusting a golfer's swing in front of the simulator", position: "45% 40%" },
+  lessonsImprove: { id: "", src: "/images/lessons-improve.jpg", alt: "Coach guiding a golfer's grip in the golf lessons studio", position: "45% 50%" },
+  membershipHero: { id: "", src: "/images/membership-hero.jpg", alt: "Salem Golf Zone annual membership card on the turf beside a golf ball and club", position: "60% 60%" },
+  membershipBecome: { id: "", src: "/images/membership-become.jpg", alt: "Member sign on a table in the simulator lounge", position: "30% 60%" },
+  lessonsMainBanner: { id: "", src: "/images/lessons-main-banner.jpg", alt: "Coach guiding a golfer's grip and club position in a simulator bay", position: "50% 50%" },
+  gamesHero: { id: "", src: "/images/games-hero.jpg", alt: "Iron and golf ball on the turf in front of a simulator screen", position: "45% 60%" },
+  bookYourSlot: { id: "", src: "/images/book-your-slot.jpg", alt: "Golfer swinging in a bright simulator room", position: "45% 45%" },
 } satisfies Record<string, PhotoDef>;
+
+/** Room photos for the home "Choose Your Simulator Room" card and the booking window (index = room order). */
+export const ROOM_SIGN_PHOTOS: PhotoDef[] = [
+  { id: "", src: "/images/room-1.jpg", alt: "Room 1 — single-player simulator room", position: "40% 50%" },
+  { id: "", src: "/images/room-2.jpg", alt: "Room 2 — simulator lounge for 4–6 players", position: "62% 50%" },
+  { id: "", src: "/images/room-3.jpg", alt: "Room 3 — simulator lounge for 7–10 players", position: "60% 50%" },
+];
+
+/** Room photos for the Games page room cards (index = room order). */
+export const ROOM_CARD_PHOTOS: PhotoDef[] = [
+  { id: "", src: "/images/simulator-room-1.jpg", alt: "Golfer putting on indoor turf", position: "70% 60%" },
+  { id: "", src: "/images/simulator-room-2.jpg", alt: "Bright indoor putting green with a flag", position: "70% 60%" },
+  { id: "", src: "/images/simulator-room-3.jpg", alt: "Simulator bay with a ball teed up in front of the screen", position: "52% 60%" },
+];
 
 export const ROOM_PHOTOS: Record<string, PhotoDef> = {
   "bay-1": PHOTOS.room1,

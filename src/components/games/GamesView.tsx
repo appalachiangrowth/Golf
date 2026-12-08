@@ -8,10 +8,10 @@ import Reveal from "@/components/ui/Reveal";
 import { Clock, Flag, Ticket } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
-import { PHOTOS, type PhotoDef } from "@/data/media";
+import { PHOTOS, ROOM_CARD_PHOTOS, type PhotoDef } from "@/data/media";
 import { currency } from "@/lib/format";
 
-const ROOM_PHOTOS: PhotoDef[] = [PHOTOS.room1, PHOTOS.room2, PHOTOS.room3];
+const ROOM_PHOTOS: PhotoDef[] = ROOM_CARD_PHOTOS;
 
 export default function GamesView() {
   const { openBooking } = useLounge();
@@ -27,7 +27,7 @@ export default function GamesView() {
     <>
       <PageBanner
         title="Play, Practice & Compete"
-        photo={PHOTOS.games}
+        photo={PHOTOS.gamesHero}
         secondary={{ label: "Compare Rooms", onClick: () => document.getElementById("rooms")?.scrollIntoView({ behavior: "smooth" }) }}
         cta={{ label: content.brand.ctaLabel || "Book Activity", onClick: () => openBooking() }}
       />
@@ -70,7 +70,7 @@ export default function GamesView() {
                 <RoomCard
                   room={room}
                   index={i}
-                  photo={{ ...ROOM_PHOTOS[i % ROOM_PHOTOS.length], src: room.imageUrl }}
+                  photo={{ ...ROOM_PHOTOS[i % ROOM_PHOTOS.length], ...(room.imageUrl ? { src: room.imageUrl } : {}) }}
                   onBook={() => openBooking(room.id)}
                 />
               </Reveal>

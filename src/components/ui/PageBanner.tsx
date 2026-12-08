@@ -24,23 +24,23 @@ export default function PageBanner({ title, photo, cta, secondary }: PageBannerP
   const reduce = useReducedMotion();
   return (
     <section className="relative isolate flex h-[50vh] min-h-[360px] max-h-[560px] items-center overflow-hidden px-4 py-6 sm:px-6 lg:py-8">
-      {/* softly blurred photo */}
+      {/* sharp, full-colour photo */}
       <motion.div
         aria-hidden
-        initial={reduce ? false : { scale: 1.12 }}
-        animate={{ scale: 1.05 }}
+        initial={reduce ? false : { scale: 1.08 }}
+        animate={{ scale: 1 }}
         transition={{ duration: 1.6, ease }}
         className="absolute inset-0 -z-10"
       >
-        <Photo photo={photo} priority className="h-full w-full blur-[3px]" sizes="100vw" width={2000} />
+        <Photo photo={photo} priority className="h-full w-full" sizes="100vw" width={2000} />
       </motion.div>
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-white/10 via-transparent to-black/10" />
+      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-black/10 via-transparent to-black/20" />
 
       <motion.div
         initial={reduce ? false : { opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.9, ease, delay: 0.1 }}
-        className="mx-auto flex w-full max-w-[720px] flex-col items-center rounded-[26px] border border-white/60 bg-white/60 px-6 py-7 text-center shadow-[0_30px_60px_-30px_rgb(17_24_39/0.4)] backdrop-blur-md sm:px-10 sm:py-8"
+        className="mx-auto flex w-full max-w-[720px] flex-col items-center rounded-[26px] border border-white/70 bg-white/80 px-6 py-7 text-center shadow-[0_30px_60px_-30px_rgb(17_24_39/0.45)] sm:px-10 sm:py-8"
       >
         <h1 className="text-[28px] leading-[1.08] font-extrabold tracking-[-0.035em] text-balance text-black sm:text-[38px] lg:text-[44px]">
           {title}
@@ -50,7 +50,7 @@ export default function PageBanner({ title, photo, cta, secondary }: PageBannerP
             <button
               type="button"
               onClick={secondary.onClick}
-              className="press group inline-flex h-11 items-center gap-2 rounded-full border-2 border-black/70 bg-white/20 px-6 text-[14.5px] font-bold text-black backdrop-blur-sm outline-none hover:-translate-y-0.5 hover:bg-white/50 focus-visible:ring-2 focus-visible:ring-black/40"
+              className="press group inline-flex h-11 items-center gap-2 rounded-full border-2 border-black/70 bg-transparent px-6 text-[14.5px] font-bold text-black outline-none hover:-translate-y-0.5 hover:bg-white/50 focus-visible:ring-2 focus-visible:ring-black/40"
             >
               {secondary.label}
               <ArrowRight className="h-[18px] w-[18px]" strokeWidth={2.2} />

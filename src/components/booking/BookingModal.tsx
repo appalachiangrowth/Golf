@@ -4,7 +4,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
-import { ArrowRight, Check, Mail, MapPin, Phone, WhatsApp } from "@/components/ui/Icons";
+import Photo from "@/components/ui/Photo";
+import { ArrowRight, Calendar, Check, ChevronLeft, ChevronRight, Clock, Gamepad, Golfer, Mail, MapPin, Phone, Tag, User, Users, WhatsApp, X } from "@/components/ui/Icons";
+import { PHOTOS, ROOM_SIGN_PHOTOS } from "@/data/media";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import {
@@ -33,16 +35,10 @@ const STATUS_LABEL: Record<SlotStatus, string> = {
   past: "Passed",
 };
 
-const STEPS = ["Room & time", "Review", "Confirmed"];
+const STEPS = ["Room & Time", "Review", "Confirmed"];
 
-function Label({ n, children }: { n: number; children: React.ReactNode }) {
-  return (
-    <p className="mb-3 flex items-center gap-3 text-[11px] font-semibold tracking-[0.2em] text-ink uppercase">
-      <span className="tabular-nums text-mute">0{n}</span>
-      {children}
-    </p>
-  );
-}
+/** "Room #2" → "Simulator Room #2" (names that already say more are left as they are). */
+const roomTitle = (name: string) => (/^room\b/i.test(name) ? `Simulator ${name}` : name);
 
 export default function BookingModal() {
   const { bookingOpen, closeBooking, bookingPreset, bookings, membership, session, openDrawer } = useLounge();
@@ -53,6 +49,7 @@ export default function BookingModal() {
   const [bayId, setBayId] = useState<BayId>(BAYS[0]?.id ?? "bay-1");
   const [days, setDays] = useState<string[]>([]);
   const [date, setDate] = useState("");
+  const [dayPage, setDayPage] = useState(0);
   const [duration, setDuration] = useState<number>(1);
   const [startHour, setStartHour] = useState<number | null>(null);
   const [guestName, setGuestName] = useState("");
@@ -85,6 +82,7 @@ export default function BookingModal() {
     const d = nextDays(14);
     setDays(d);
     setDate(d[0]);
+    setDayPage(0);
     const preset = BAYS.find((b) => b.id === bookingPreset) ?? BAYS[0];
     setBayId(preset?.id ?? "bay-1");
     setDuration(preset?.minDuration ?? 1);
@@ -196,69 +194,137 @@ export default function BookingModal() {
   }
 
   const stepIndex = step === "select" ? 0 : step === "review" ? 1 : 2;
-  const rentalLabel = `Club rental`;
+  const roomPhoto = (i: number, imageUrl: string | null) => ({ ...ROOM_SIGN_PHOTOS[i % ROOM_SIGN_PHOTOS.length], ...(imageUrl ? { src: imageUrl } : {}) });
+  const bayIndex = Math.max(0, BAYS.findIndex((b) => b.id === bayId));
+  const DAYS_PER_PAGE = 7;
+  const dayPages = Math.max(1, Math.ceil(days.length / DAYS_PER_PAGE));
+  const visibleDays = days.slice(dayPage * DAYS_PER_PAGE, dayPage * DAYS_PER_PAGE + DAYS_PER_PAGE);
+  const isPhone = typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
+  const dayList = isPhone ? days : visibleDays;
+  const hrs = (n: number) => (n === 1 ? "1 hr" : `${n} hrs`);
 
   const summary = (
-    <div className="rounded-xl border border-line bg-ivory p-5">
-      <p className="text-[11px] font-semibold tracking-[0.2em] text-mute uppercase">Summary</p>
-      <p className="display mt-3 text-xl text-ink">{bay?.name}</p>
-      <p className="mt-1 text-sm text-body">
-        {startHour === null
-          ? "Choose a time to see your total."
-          : `${formatDateLong(date)} · ${formatHour(startHour)} – ${formatHour(startHour + duration)}`}
-      </p>
-      <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm">
-        <div className="flex justify-between">
-          <dt className="text-body">
-            {price.roomSubtotal === price.hourlyRate * duration
-              ? `Room rate · ${currency(price.hourlyRate)} × ${duration} hr${duration > 1 ? "s" : ""}`
-              : `Room · ${duration} hrs (${price.peakHours} at peak rate)`}
-          </dt>
-          <dd className="tabular-nums text-ink">{currency(price.roomSubtotal)}</dd>
-        </div>
-        {price.clubRental > 0 && (
-          <div className="flex justify-between">
-            <dt className="text-body">{rentalLabel}</dt>
-            <dd className="tabular-nums text-ink">{currency(price.clubRental)}</dd>
+    <div className="overflow-hidden rounded-[22px] border border-black/[0.06] bg-white shadow-[0_18px_40px_-26px_rgb(17_24_39/0.45)]">
+      {/* photo header */}
+      <div className="relative h-[88px] overflow-hidden">
+        <Photo photo={PHOTOS.lessonInquiry} className="!absolute inset-0" sizes="340px" width={700} />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#0A4D0E] via-[#0A4D0E]/80 to-transparent" />
+        <p className="relative px-5 pt-5 text-[19px] font-bold text-white">Booking Summary</p>
+      </div>
+      <div className="-mt-4 rounded-t-[20px] bg-white px-5 pt-5 pb-5">
+        <div className="flex items-start gap-3 border-b border-line pb-4">
+          <Gamepad className="mt-0.5 h-6 w-6 shrink-0 text-forest" strokeWidth={1.8} />
+          <div>
+            <p className="text-[17px] font-bold text-ink">{bay ? roomTitle(bay.name) : ""}</p>
+            <p className="text-[13.5px] text-mute">{bay?.capacity}</p>
           </div>
-        )}
-        {price.discount > 0 && (
-          <div className="flex justify-between text-emerald">
-            <dt>Member discount</dt>
-            <dd className="tabular-nums">−{currency(price.discount)}</dd>
-          </div>
-        )}
-        <div className="flex items-baseline justify-between border-t border-line pt-3">
-          <dt className="font-medium text-ink">Total</dt>
-          <dd className="display text-2xl text-ink tabular-nums">{startHour === null ? "—" : currency(price.total)}</dd>
         </div>
-      </dl>
-      {plan ? (
-        <p className="mt-4 text-xs text-emerald">
-          Member pricing active: Off-Peak ${plan.hourlyDiscount.offPeak} · Standard ${plan.hourlyDiscount.standard} · Peak $
-          {plan.hourlyDiscount.peak} off per hour.
-        </p>
-      ) : (
-        <p className="mt-4 text-xs text-mute">Members save $20 per hour (Off-Peak & Standard) and $15 per hour at Peak times.</p>
-      )}
+        <dl className="text-[14px]">
+          <div className="flex items-center gap-3 border-b border-line py-3">
+            <Calendar className="h-5 w-5 shrink-0 text-ink/70" />
+            <dt className="flex-1 font-semibold text-ink">Date</dt>
+            <dd className="text-ink">{date ? fromDateKey(date).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" }) : "—"}</dd>
+          </div>
+          <div className="flex items-center gap-3 border-b border-line py-3">
+            <Clock className="h-5 w-5 shrink-0 text-ink/70" />
+            <dt className="flex-1 font-semibold text-ink">Time</dt>
+            <dd className="text-ink">{startHour === null ? "Choose a time" : `${formatHour(startHour)} – ${formatHour(startHour + duration)}`}</dd>
+          </div>
+          <div className="flex items-center gap-3 border-b border-line py-3">
+            <Clock className="h-5 w-5 shrink-0 text-ink/70" />
+            <dt className="flex-1 font-semibold text-ink">Duration</dt>
+            <dd className="text-ink">{hrs(duration)}</dd>
+          </div>
+          <div className="flex items-center gap-3 border-b border-line py-3">
+            <Tag className="h-5 w-5 shrink-0 text-ink/70" />
+            <dt className="flex-1 font-semibold text-ink">Room Rate</dt>
+            <dd className="text-ink tabular-nums">
+              {price.roomSubtotal === price.hourlyRate * duration
+                ? `${currency(price.hourlyRate)} × ${hrs(duration)}`
+                : `${currency(price.roomSubtotal)} (${price.peakHours} hr peak)`}
+            </dd>
+          </div>
+          {price.clubRental > 0 && (
+            <div className="flex items-center justify-between border-b border-line py-3">
+              <dt className="text-body">Club rental</dt>
+              <dd className="text-ink tabular-nums">{currency(price.clubRental)}</dd>
+            </div>
+          )}
+          {price.discount > 0 && (
+            <div className="flex items-center justify-between border-b border-line py-3 text-emerald">
+              <dt>Member discount</dt>
+              <dd className="tabular-nums">−{currency(price.discount)}</dd>
+            </div>
+          )}
+        </dl>
+        <div className="flex items-baseline justify-between pt-4">
+          <p className="text-[20px] font-bold text-ink">Total</p>
+          <p className="text-[28px] leading-none font-extrabold tracking-[-0.02em] text-forest tabular-nums">{startHour === null ? "—" : currency(price.total)}</p>
+        </div>
+        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-tint/80 px-4 py-3 text-[13px] leading-snug text-[#0A3D0C]">
+          <Tag className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
+          {plan ? (
+            <p>
+              Member pricing active: Off-Peak ${plan.hourlyDiscount.offPeak} · Standard ${plan.hourlyDiscount.standard} · Peak $
+              {plan.hourlyDiscount.peak} off per hour.
+            </p>
+          ) : (
+            <p>
+              Members save <b>$20</b> per hour (Off-Peak &amp; Standard) and <b>$15</b> per hour at Peak times.
+            </p>
+          )}
+        </div>
+      </div>
     </div>
   );
 
+  const header = (
+    <div className="relative flex items-center justify-between border-b border-line bg-white">
+      <div className="relative flex h-[60px] items-center gap-3 pr-16 pl-6 text-white [clip-path:polygon(0_0,100%_0,calc(100%-44px)_100%,0_100%)] bg-gradient-to-r from-[#0A4D0E] to-forest">
+        <Golfer className="h-7 w-7" strokeWidth={1.8} />
+        <span className="text-[20px] font-bold tracking-[-0.01em]">{BRAND.ctaLabel || "Book Activity"}</span>
+      </div>
+      <button
+        onClick={closeBooking}
+        aria-label="Close"
+        className="mr-5 grid h-9 w-9 place-items-center rounded-full border border-line text-ink transition hover:bg-mist"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  );
+
+  const SectionTitle = ({ n, children, icon }: { n?: number; children: React.ReactNode; icon?: React.ReactNode }) => (
+    <p className="mb-3 flex items-center gap-3 text-[17px] font-bold text-ink">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-forest text-[13px] font-bold text-white">{icon ?? n}</span>
+      {children}
+    </p>
+  );
+
   return (
-    <Modal open={bookingOpen} onClose={closeBooking} className="sm:max-w-4xl" title={BRAND.ctaLabel}>
-      {/* progress */}
-      <ol className="mb-8 grid grid-cols-3 gap-3">
+    <Modal
+      open={bookingOpen}
+      onClose={closeBooking}
+      className="sm:max-w-[1040px]"
+      header={header}
+      bodyClassName="px-5 pt-4 pb-6 sm:px-7"
+    >
+      {/* stepper */}
+      <ol className="mb-6 flex items-center gap-2 px-1 sm:gap-3">
         {STEPS.map((label, i) => (
-          <li key={label}>
-            <div className="h-px w-full bg-line">
-              <motion.div
-                className="h-px bg-ink"
-                initial={false}
-                animate={{ width: i <= stepIndex ? "100%" : "0%" }}
-                transition={{ duration: 0.4 }}
-              />
-            </div>
-            <p className={cn("mt-2 text-[11px] tracking-[0.14em] uppercase", i <= stepIndex ? "text-ink" : "text-mute")}>{label}</p>
+          <li key={label} className={cn("flex items-center gap-2 sm:gap-3", i < STEPS.length - 1 && "flex-1")}>
+            <span className={cn("flex items-center gap-2.5 border-b-[3px] pb-2", i === stepIndex ? "border-forest" : "border-transparent")}>
+              <span
+                className={cn(
+                  "grid h-8 w-8 place-items-center rounded-full text-[14px] font-bold transition-colors",
+                  i <= stepIndex ? "bg-forest text-white" : "bg-mist text-ink",
+                )}
+              >
+                {i < stepIndex ? <Check className="h-4 w-4" strokeWidth={2.6} /> : i + 1}
+              </span>
+              <span className={cn("text-[15px] font-semibold whitespace-nowrap", i === stepIndex ? "text-forest" : "text-ink/80 max-sm:hidden")}>{label}</span>
+            </span>
+            {i < STEPS.length - 1 && <span aria-hidden className={cn("mb-2 h-px flex-1", i < stepIndex ? "bg-forest" : "bg-line")} />}
           </li>
         ))}
       </ol>
@@ -271,34 +337,44 @@ export default function BookingModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]"
+            className="grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_330px]"
           >
-            <div className="space-y-8">
+            <div className="space-y-6">
               {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
 
               <fieldset className="min-w-0">
                 <legend className="w-full">
-                  <Label n={1}>Simulator room</Label>
+                  <SectionTitle n={1}>Select a Simulator Room</SectionTitle>
                 </legend>
-                <div className="divide-y divide-line rounded-xl border border-line">
-                  {BAYS.map((b) => {
+                <div className="space-y-2.5">
+                  {BAYS.map((b, i) => {
                     const active = bayId === b.id;
                     return (
                       <button
                         key={b.id}
                         onClick={() => setBayId(b.id)}
-                        className={cn("flex w-full items-center gap-4 px-4 py-3.5 text-left transition", active ? "bg-ivory" : "hover:bg-ivory/60")}
+                        aria-pressed={active}
+                        className={cn(
+                          "press flex w-full items-center gap-3 rounded-2xl border p-2 pr-3.5 text-left sm:gap-4 sm:p-2.5 sm:pr-5 outline-none focus-visible:ring-2 focus-visible:ring-forest/40",
+                          active
+                            ? "border-forest/60 bg-tint/70 shadow-[0_10px_24px_-18px_rgb(14_124_20/0.6)]"
+                            : "border-black/[0.06] bg-white shadow-[0_4px_14px_-10px_rgb(17_24_39/0.25)] hover:border-forest/35",
+                        )}
                       >
-                        <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-full border", active ? "border-ink" : "border-line")}>
-                          {active && <span className="h-2 w-2 rounded-full bg-forest" />}
+                        <span className={cn("ml-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 sm:ml-2 sm:h-6 sm:w-6", active ? "border-forest" : "border-line")}>
+                          {active && <span className="h-2.5 w-2.5 rounded-full bg-forest sm:h-3 sm:w-3" />}
                         </span>
-                        <span className="flex-1">
-                          <span className="block text-sm font-medium text-ink">{b.name}</span>
-                          <span className="block text-xs text-mute">{b.capacity}</span>
+                        <Photo photo={roomPhoto(i, b.imageUrl)} className="h-[52px] w-[76px] shrink-0 rounded-lg sm:h-[72px] sm:w-[130px] sm:rounded-xl" sizes="140px" width={400} />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[15px] leading-tight font-bold text-ink sm:truncate sm:text-[17px]">{roomTitle(b.name)}</span>
+                          <span className="mt-0.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap text-mute sm:text-[13.5px]">
+                            {b.maxPlayers > 1 ? <Users className="h-4 w-4" /> : <User className="h-4 w-4" />}
+                            {b.capacity}
+                          </span>
                         </span>
-                        <span className="text-sm tabular-nums text-ink">
-                          {currency(b.hourlyRate)}
-                          <span className="text-mute"> / hr</span>
+                        <span className="shrink-0 text-[15px] whitespace-nowrap text-ink tabular-nums sm:text-[19px]">
+                          <b className={active ? "text-forest" : ""}>{currency(b.hourlyRate)}</b>
+                          <span className="text-[12px] text-mute sm:text-[14px]"> / hr</span>
                         </span>
                       </button>
                     );
@@ -308,136 +384,152 @@ export default function BookingModal() {
 
               <fieldset className="min-w-0">
                 <legend className="w-full">
-                  <Label n={2}>Date</Label>
+                  <SectionTitle n={2} icon={<Calendar className="h-4 w-4" strokeWidth={2} />}>
+                    Select a Date
+                  </SectionTitle>
                 </legend>
-                <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-                  {days.map((d) => {
-                    const dt = fromDateKey(d);
-                    const active = d === date;
-                    return (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    aria-label="Earlier dates"
+                    disabled={dayPage === 0}
+                    onClick={() => setDayPage((p) => Math.max(0, p - 1))}
+                    className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-ink shadow-sm transition hover:border-forest/40 disabled:opacity-35 sm:grid"
+                  >
+                    <ChevronLeft className="h-4 w-4" strokeWidth={2.2} />
+                  </button>
+                  <div className="no-scrollbar flex min-w-0 flex-1 gap-1.5 overflow-x-auto sm:grid sm:grid-cols-7 sm:gap-2 sm:overflow-visible">
+                    {dayList.map((d) => {
+                      const dt = fromDateKey(d);
+                      const active = d === date;
+                      return (
+                        <button
+                          key={d}
+                          onClick={() => setDate(d)}
+                          className={cn(
+                            "press flex min-w-[58px] shrink-0 flex-col items-center rounded-xl border py-2 leading-tight sm:min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-forest/40",
+                            active ? "border-forest bg-forest text-white shadow-[0_10px_20px_-12px_rgb(14_124_20/0.7)]" : "border-black/[0.07] bg-white text-ink hover:border-forest/40",
+                          )}
+                        >
+                          <span className={cn("text-[12.5px]", active ? "text-white/90" : "text-body")}>{dt.toLocaleDateString(undefined, { weekday: "short" })}</span>
+                          <span className="my-0.5 text-[22px] font-bold tabular-nums">{dt.getDate()}</span>
+                          <span className={cn("text-[12.5px]", active ? "text-white/90" : "text-body")}>{dt.toLocaleDateString(undefined, { month: "short" })}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Later dates"
+                    disabled={dayPage >= dayPages - 1}
+                    onClick={() => setDayPage((p) => Math.min(dayPages - 1, p + 1))}
+                    className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-ink shadow-sm transition hover:border-forest/40 disabled:opacity-35 sm:grid"
+                  >
+                    <ChevronRight className="h-4 w-4" strokeWidth={2.2} />
+                  </button>
+                </div>
+              </fieldset>
+
+              <div className="grid gap-6 sm:grid-cols-[auto_minmax(0,1fr)] sm:gap-0">
+                <fieldset className="min-w-0 sm:border-r sm:border-line sm:pr-6">
+                  <legend className="w-full">
+                    <SectionTitle n={3}>Select Duration</SectionTitle>
+                  </legend>
+                  <div className="inline-flex rounded-xl border border-black/[0.07] bg-white p-1 shadow-sm">
+                    {durations.map((d) => (
                       <button
                         key={d}
-                        onClick={() => setDate(d)}
+                        onClick={() => setDuration(d)}
                         className={cn(
-                          "flex w-[60px] shrink-0 flex-col items-center rounded-xl border py-2.5 transition",
-                          active ? "border-forest bg-forest text-white" : "border-line text-ink hover:border-forest/40",
+                          "min-w-[64px] rounded-lg px-4 py-2 text-[15px] font-semibold transition",
+                          duration === d ? "bg-forest text-white" : "text-ink hover:bg-mist",
                         )}
                       >
-                        <span className={cn("text-[10px] tracking-[0.12em] uppercase", active ? "text-white/70" : "text-mute")}>
-                          {dt.toLocaleDateString(undefined, { weekday: "short" })}
-                        </span>
-                        <span className="mt-0.5 text-lg font-medium tabular-nums">{dt.getDate()}</span>
+                        {hrs(d)}
                       </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
+                    ))}
+                  </div>
+                </fieldset>
 
-              <fieldset className="min-w-0">
-                <legend className="w-full">
-                  <Label n={3}>Duration</Label>
-                </legend>
-                <div className="inline-flex rounded-full border border-line p-1">
-                  {durations.map((d) => (
-                    <button
-                      key={d}
-                      onClick={() => setDuration(d)}
-                      className={cn(
-                        "rounded-full px-5 py-1.5 text-sm transition",
-                        duration === d ? "bg-forest text-white" : "text-body hover:text-ink",
-                      )}
-                    >
-                      {d === 1 ? "1 hr" : `${d} hrs`}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-
-              <fieldset className="min-w-0">
-                <legend className="w-full">
-                  <Label n={4}>Time</Label>
-                </legend>
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {statuses.map(({ hour, status }) => {
-                    const selected = startHour === hour;
-                    const disabled = status !== "available" || !bookedReady;
-                    return (
-                      <button
-                        key={hour}
-                        disabled={disabled}
-                        onClick={() => setStartHour(hour)}
-                        title={disabled ? STATUS_LABEL[status] : hour >= pricing.peakStartHour ? "Peak" : undefined}
-                        className={cn(
-                          "rounded-full border px-3 py-2 text-[13px] tabular-nums transition",
-                          selected && "border-forest bg-forest text-white",
-                          !selected && !disabled && "border-line text-ink hover:border-ink",
-                          disabled && "cursor-not-allowed border-transparent bg-mist text-mute/60",
-                          status === "booked" && "line-through",
-                        )}
-                      >
-                        {formatHour(hour)}
-                        {status === "booked" && <span className="sr-only"> (Booked)</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-                {bookedReady && dayHours?.closed && (
-                  <p className="rounded-xl border border-line bg-mist/60 px-4 py-3 text-sm text-body">
-                    We&apos;re closed on this day — please choose another date.
+                <fieldset className="min-w-0 sm:pl-6">
+                  <legend className="w-full">
+                    <SectionTitle n={4} icon={<Clock className="h-4 w-4" strokeWidth={2} />}>
+                      Select Time
+                    </SectionTitle>
+                  </legend>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {statuses.map(({ hour, status }) => {
+                      const selected = startHour === hour;
+                      const disabled = status !== "available" || !bookedReady;
+                      return (
+                        <button
+                          key={hour}
+                          disabled={disabled}
+                          onClick={() => setStartHour(hour)}
+                          title={disabled ? STATUS_LABEL[status] : hour >= pricing.peakStartHour ? "Peak" : undefined}
+                          className={cn(
+                            "rounded-xl border px-2 py-2 text-[14px] font-medium whitespace-nowrap tabular-nums transition",
+                            selected && "border-forest bg-tint font-bold text-forest ring-1 ring-forest",
+                            !selected && !disabled && "border-black/[0.08] bg-white text-ink shadow-sm hover:border-forest/50",
+                            disabled && "cursor-not-allowed border-transparent bg-mist text-mute/60",
+                            status === "booked" && "line-through",
+                          )}
+                        >
+                          {formatHour(hour)}
+                          {status === "booked" && <span className="sr-only"> (Booked)</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {bookedReady && dayHours?.closed && (
+                    <p className="rounded-xl border border-line bg-mist/60 px-4 py-3 text-sm text-body">
+                      We&apos;re closed on this day — please choose another date.
+                    </p>
+                  )}
+                  <p className="mt-2.5 text-xs text-mute">
+                    {bookedReady ? "Struck-through times are already booked." : "Checking live availability…"}
                   </p>
-                )}
-                <p className="mt-3 text-xs text-mute">
-                  {bookedReady ? "Struck-through times are already booked." : "Checking live availability…"}
-                </p>
-              </fieldset>
+                </fieldset>
+              </div>
 
-              <fieldset className="min-w-0">
-                <legend className="w-full">
-                  <Label n={5}>Clubs</Label>
-                </legend>
-                <label className="flex cursor-pointer items-center justify-between gap-4 rounded-xl border border-line px-4 py-3.5 transition hover:border-ink/40">
-                  <span className="text-sm">
-                    <span className="block font-medium text-ink">
-                      Rent clubs <span className="font-normal text-mute">· +{currency(pricing.clubRentalFee)}</span>
-                    </span>
-                    <span className="text-xs text-mute">{clubRentalText}</span>
+              <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-black/[0.07] bg-white px-4 py-3 shadow-sm transition hover:border-forest/40">
+                <span className="text-sm">
+                  <span className="block font-semibold text-ink">
+                    Rent clubs <span className="font-normal text-mute">· +{currency(pricing.clubRentalFee)}</span>
                   </span>
-                  <input
-                    type="checkbox"
-                    checked={clubRental}
-                    onChange={(e) => setClubRental(e.target.checked)}
-                    className="h-4 w-4 shrink-0 accent-[#0E7C14]"
-                  />
-                </label>
-              </fieldset>
+                  <span className="text-xs text-mute">{clubRentalText}</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={clubRental}
+                  onChange={(e) => setClubRental(e.target.checked)}
+                  className="h-5 w-5 shrink-0 accent-[#0E7C14]"
+                />
+              </label>
             </div>
 
             <div className="lg:sticky lg:top-0 lg:self-start">
               {summary}
-              <Button
-                variant="dark"
-                size="lg"
-                className="mt-4 w-full"
+              <button
+                type="button"
                 disabled={startHour === null}
                 onClick={() => {
                   setError(null);
                   setStep("review");
                 }}
+                className="press group mt-4 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-b from-forest to-[#0A4D0E] text-[18px] font-bold text-white shadow-[0_14px_28px_-14px_rgb(10_77_14/0.8)] outline-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
               >
-                Continue <ArrowRight className="h-4 w-4" />
-              </Button>
+                {startHour === null ? "Choose a time" : "Continue"} <ArrowRight className="h-5 w-5" strokeWidth={2.2} />
+              </button>
               {whatsappUrl && (
-                <>
-                  <p className="mt-4 text-center text-[11px] tracking-[0.14em] text-mute uppercase">or</p>
-                  <a
-                    href={whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-line bg-paper px-7 text-[15px] font-medium text-ink transition-colors duration-200 hover:border-ink"
-                  >
-                    <WhatsApp className="h-4 w-4 text-forest" /> Book via WhatsApp
-                  </a>
-                </>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-white text-[14px] font-semibold text-ink transition-colors hover:border-forest/50"
+                >
+                  <WhatsApp className="h-4 w-4 text-forest" /> or book via WhatsApp
+                </a>
               )}
             </div>
           </motion.div>
@@ -450,16 +542,28 @@ export default function BookingModal() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_300px]"
+            className="grid grid-cols-[minmax(0,1fr)] gap-7 lg:grid-cols-[minmax(0,1fr)_330px]"
           >
-            <div className="space-y-6">
+            <div className="space-y-5">
               {error && <p className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700">{error}</p>}
+              <SectionTitle n={5} icon={<User className="h-4 w-4" strokeWidth={2} />}>
+                Your Details
+              </SectionTitle>
+              <div className="flex items-center gap-4 rounded-2xl border border-forest/40 bg-tint/60 p-2.5 pr-5">
+                <Photo photo={roomPhoto(bayIndex, bay?.imageUrl ?? null)} className="h-[64px] w-[112px] shrink-0 rounded-xl" sizes="120px" width={400} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-ink">{bay ? roomTitle(bay.name) : ""}</p>
+                  <p className="text-[13.5px] text-body">
+                    {formatDateLong(date)} · {formatHour(startHour)} – {formatHour(startHour + duration)}
+                  </p>
+                </div>
+              </div>
               <label className="block">
-                <span className="mb-2 block text-[12px] font-medium tracking-[0.04em] text-mute">Name for the booking</span>
+                <span className="mb-2 block text-[13px] font-semibold text-ink">Name for the booking</span>
                 <input value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="ex. Mike Scott" autoComplete="name" className="field" />
               </label>
               <label className="block">
-                <span className="mb-2 block text-[12px] font-medium tracking-[0.04em] text-mute">WhatsApp number</span>
+                <span className="mb-2 block text-[13px] font-semibold text-ink">WhatsApp number</span>
                 <input
                   type="tel"
                   inputMode="tel"
@@ -474,40 +578,53 @@ export default function BookingModal() {
                   {phone && !normalizedPhone ? PHONE_HINT : "Your confirmation and reminder are sent on WhatsApp."}
                 </span>
               </label>
-              <div className="rounded-xl border border-line p-4 text-sm text-body">
+              <div className="rounded-2xl border border-line bg-mist/50 p-4 text-sm text-body">
                 {content.games.extraTime && <p>{content.games.extraTime.replace(/\.$/, "")}.</p>}
                 <p className="mt-2 text-xs text-mute">{content.policies.cancellation}</p>
               </div>
-              <button onClick={() => setStep("select")} className="text-sm text-mute underline underline-offset-4 hover:text-ink">
-                Back to room &amp; time
+              <button onClick={() => setStep("select")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:underline">
+                <ChevronLeft className="h-4 w-4" /> Back to room &amp; time
               </button>
             </div>
             <div>
               {summary}
-              <Button variant="dark" size="lg" className="mt-4 w-full" disabled={submitting || !normalizedPhone} onClick={confirm}>
-                {submitting ? "Confirming…" : "Confirm booking"} <Check className="h-4 w-4" />
-              </Button>
+              <button
+                type="button"
+                disabled={submitting || !normalizedPhone}
+                onClick={confirm}
+                className="press mt-4 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-b from-forest to-[#0A4D0E] text-[18px] font-bold text-white shadow-[0_14px_28px_-14px_rgb(10_77_14/0.8)] outline-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
+              >
+                {submitting ? "Confirming…" : "Confirm booking"} <Check className="h-5 w-5" strokeWidth={2.4} />
+              </button>
             </div>
           </motion.div>
         )}
 
         {step === "done" && receipt && (
-          <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-md text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full border border-forest text-forest">
-              <Check className="h-5 w-5" />
+          <motion.div key="done" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mx-auto max-w-md py-2 text-center">
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-forest text-white shadow-[0_12px_26px_-12px_rgb(14_124_20/0.8)]">
+              <Check className="h-6 w-6" strokeWidth={2.6} />
             </span>
-            <h3 className="display mt-6 text-3xl text-ink">You&apos;re booked.</h3>
+            <h3 className="mt-5 text-[30px] font-extrabold tracking-[-0.03em] text-ink">You&apos;re booked!</h3>
             <p className="mt-2 text-sm text-body">Show this receipt at the front desk. A copy is on its way to your WhatsApp.</p>
 
-            <div className="mt-8 rounded-xl border border-line text-left">
-              <div className="border-b border-line px-5 py-4">
-                <p className="text-[11px] tracking-[0.2em] text-mute uppercase">Booking ID</p>
-                <p className="mt-1 font-mono text-lg text-ink">{receipt.id}</p>
+            <div className="mt-7 overflow-hidden rounded-2xl border border-line text-left shadow-[0_14px_30px_-24px_rgb(17_24_39/0.4)]">
+              <div className="flex items-center gap-4 border-b border-line bg-tint/50 px-5 py-4">
+                <Photo
+                  photo={roomPhoto(Math.max(0, BAYS.findIndex((b) => b.id === receipt.bayId)), BAYS.find((b) => b.id === receipt.bayId)?.imageUrl ?? null)}
+                  className="h-12 w-20 shrink-0 rounded-lg"
+                  sizes="90px"
+                  width={300}
+                />
+                <div>
+                  <p className="text-[11px] tracking-[0.2em] text-mute uppercase">Booking ID</p>
+                  <p className="mt-0.5 font-mono text-lg text-ink">{receipt.id}</p>
+                </div>
               </div>
               <dl className="grid grid-cols-2 gap-y-4 px-5 py-4 text-sm">
                 <div>
                   <dt className="text-xs text-mute">Room</dt>
-                  <dd className="text-ink">{BAYS.find((b) => b.id === receipt.bayId)?.name}</dd>
+                  <dd className="font-semibold text-ink">{roomTitle(BAYS.find((b) => b.id === receipt.bayId)?.name ?? "")}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-mute">Date</dt>
@@ -521,7 +638,7 @@ export default function BookingModal() {
                 </div>
                 <div>
                   <dt className="text-xs text-mute">Total</dt>
-                  <dd className="font-medium text-ink">{currency(receipt.total)}</dd>
+                  <dd className="text-[17px] font-bold text-forest">{currency(receipt.total)}</dd>
                 </div>
               </dl>
               {ci.hasAny && (
@@ -554,7 +671,7 @@ export default function BookingModal() {
               )}
             </div>
 
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Button variant="outline" onClick={openDrawer}>
                 View My Bookings
               </Button>
