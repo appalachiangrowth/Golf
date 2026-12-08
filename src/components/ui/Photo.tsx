@@ -28,7 +28,7 @@ export default function Photo({ photo, className, sizes = "(min-width: 1024px) 5
   return (
     <div
       className={cn(
-        "relative overflow-hidden bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)]",
+        "relative overflow-hidden bg-[radial-gradient(120%_90%_at_20%_10%,#13961B_0%,#0A5E0F_45%,#0E7C14_100%)]",
         className,
       )}
     >
@@ -46,7 +46,7 @@ export default function Photo({ photo, className, sizes = "(min-width: 1024px) 5
         />
       )}
       {failed && (
-        <span className="absolute inset-x-6 bottom-5 text-[11px] font-medium tracking-[0.2em] text-champagne/70 uppercase">
+        <span className="absolute inset-x-6 bottom-5 text-[11px] font-medium tracking-[0.2em] text-white/70 uppercase">
           {content.brand.name}
         </span>
       )}

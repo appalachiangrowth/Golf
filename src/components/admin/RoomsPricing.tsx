@@ -251,7 +251,7 @@ export default function RoomsPricing() {
           const img = mediaUrl(r.imageUrl);
           return (
             <article key={r.id} className={cn("flex flex-col overflow-hidden rounded-2xl border bg-white transition", r.isActive ? "border-line" : "border-dashed border-line opacity-75")}>
-              <div className="relative aspect-[16/9] bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)]">
+              <div className="relative aspect-[16/9] bg-[radial-gradient(120%_90%_at_20%_10%,#13961B_0%,#0A5E0F_45%,#0E7C14_100%)]">
                 {img ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={img} alt="" className="h-full w-full object-cover" />

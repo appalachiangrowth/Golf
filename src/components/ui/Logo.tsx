@@ -10,11 +10,11 @@ export default function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link href="/" aria-label={`${BRAND.name} home`} className="group inline-flex items-baseline gap-2">
       <span className={cn("display text-[22px] leading-none", light ? "text-paper" : "text-forest")}>{BRAND.logoTop}</span>
-      {BRAND.logoBottom && <span className={cn("h-1 w-1 translate-y-[-3px] rounded-full", light ? "bg-champagne" : "bg-gold")} />}
+      {BRAND.logoBottom && <span className={cn("h-1 w-1 translate-y-[-3px] rounded-full", light ? "bg-white/80" : "bg-forest")} />}
       <span
         className={cn(
           "text-[11px] font-semibold leading-none tracking-[0.42em] whitespace-nowrap",
-          light ? "text-champagne" : "text-ink",
+          light ? "text-white/85" : "text-ink",
         )}
       >
         {BRAND.logoBottom}

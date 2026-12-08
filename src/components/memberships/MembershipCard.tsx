@@ -8,7 +8,7 @@ import { currency } from "@/lib/format";
 export default function MembershipCard({ plan, memberName, active }: { plan: Plan; memberName?: string; active?: boolean }) {
   const BRAND = useSite().content.brand;
   return (
-    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#14532D_0%,#0F3D2E_55%,#0a2015_100%)] p-7 text-paper shadow-[0_30px_60px_-30px_rgb(15_61_46/0.6)] ring-1 ring-gold/40 sm:p-9">
+    <div className="relative aspect-[1.586/1] w-full overflow-hidden rounded-2xl bg-[linear-gradient(135deg,#0A5E0F_0%,#0E7C14_55%,#053A08_100%)] p-7 text-paper shadow-[0_30px_60px_-30px_rgb(10_94_15/0.6)] ring-1 ring-white/30 sm:p-9">
       {/* fine guilloché-style lines */}
       <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.07]" viewBox="0 0 400 252" preserveAspectRatio="none">
         {Array.from({ length: 14 }, (_, i) => (
@@ -19,16 +19,16 @@ export default function MembershipCard({ plan, memberName, active }: { plan: Pla
         <div className="flex items-start justify-between">
           <div className="flex items-baseline gap-2">
             <span className="display text-2xl leading-none">{BRAND.logoTop}</span>
-            <span className="h-1 w-1 -translate-y-[3px] rounded-full bg-gold" />
-            <span className="text-[10px] font-semibold tracking-[0.42em] text-champagne">{BRAND.logoBottom}</span>
+            <span className="h-1 w-1 -translate-y-[3px] rounded-full bg-white" />
+            <span className="text-[10px] font-semibold tracking-[0.42em] text-white">{BRAND.logoBottom}</span>
           </div>
-          <span className="rounded-full border border-champagne/30 px-3 py-1 text-[10px] font-semibold tracking-[0.22em] text-champagne uppercase">
+          <span className="rounded-full border border-white/30 px-3 py-1 text-[10px] font-semibold tracking-[0.22em] text-white uppercase">
             {active ? "Active" : "Annual"}
           </span>
         </div>
 
         <div>
-          <p className="text-[10px] font-semibold tracking-[0.28em] text-champagne/70 uppercase">Annual Membership</p>
+          <p className="text-[10px] font-semibold tracking-[0.28em] text-white/70 uppercase">Annual Membership</p>
           <p className="mt-2 flex items-baseline gap-2">
             <span className="display text-5xl sm:text-6xl">{currency(plan.joiningFee)}</span>
             <span className="text-sm text-white/60">/ Year</span>

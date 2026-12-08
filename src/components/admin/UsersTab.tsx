@@ -154,7 +154,7 @@ export default function UsersTab() {
           <tr key={u.id} className="align-top">
             <td className="px-4 py-3.5">
               <span className="font-medium text-ink">{name(u)}</span>
-              {u.id === me?.id && <span className="ml-2 text-xs text-gold">you</span>}
+              {u.id === me?.id && <span className="ml-2 text-xs text-forest">you</span>}
               {u.memberUntil && <span className="block text-xs text-emerald">Member until {fmtDate(u.memberUntil)}</span>}
             </td>
             <td className="px-4 py-3.5 text-body">

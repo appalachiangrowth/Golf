@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { SVGProps } from "react";
-import { Clock, Flag, Mail, MapPin, Phone, WhatsApp } from "@/components/ui/Icons";
+import { Clock, Mail, MapPin, Phone, WhatsApp } from "@/components/ui/Icons";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import { groupHours } from "@/lib/hours";
@@ -66,22 +67,22 @@ const SOCIAL: Record<string, { label: string; Icon: (p: IconProps) => React.Reac
 
 /* ------------------------------------------------------------------ */
 
-/** Column heading with a short gold underline bar. */
+/** Column heading with a short white underline bar. */
 function ColumnTitle({ children }: { children: React.ReactNode }) {
   return (
     <div className="mb-7">
       <h3 className="text-[17px] font-bold tracking-[-0.01em] text-paper">{children}</h3>
-      <span aria-hidden className="mt-3 block h-[3px] w-10 rounded-full bg-gold" />
+      <span aria-hidden className="mt-3 block h-[3px] w-10 rounded-full bg-white/80" />
     </div>
   );
 }
 
 const circleBtn =
-  "grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-champagne transition-colors duration-300 hover:border-gold hover:bg-gold hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60";
+  "grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-white/[0.04] text-white transition-colors duration-300 hover:border-white hover:bg-white hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
 const linkBase = "group inline-flex items-center gap-2.5 text-[15px] transition-colors";
-const linkCls = `${linkBase} text-white/70 hover:text-paper`;
-const linkDot = <span aria-hidden className="h-1 w-1 rounded-full bg-gold/60 transition-colors group-hover:bg-gold" />;
+const linkCls = `${linkBase} text-white/90 hover:text-paper`;
+const linkDot = <span aria-hidden className="h-1 w-1 rounded-full bg-white/50 transition-colors group-hover:bg-white" />;
 
 export default function Footer() {
   const { openBooking } = useLounge();
@@ -103,23 +104,22 @@ export default function Footer() {
 
   return (
     <footer className="relative mt-28 overflow-hidden bg-forest text-paper">
-      {/* soft brass glow */}
-      <div aria-hidden className="pointer-events-none absolute -top-32 -right-32 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgb(197_160_89/0.12)_0%,transparent_65%)]" />
+      {/* soft light glow */}
+      <div aria-hidden className="pointer-events-none absolute -top-32 -right-32 h-[420px] w-[420px] rounded-full bg-[radial-gradient(circle,rgb(255_255_255/0.10)_0%,transparent_65%)]" />
 
       <div className="relative z-[2] mx-auto max-w-7xl px-6 sm:px-8">
         <div className="grid gap-x-10 gap-y-14 py-20 sm:grid-cols-2 lg:grid-cols-4 lg:py-24 xl:gap-x-14">
           {/* 1 · Brand & socials */}
           <div>
-            <Link href="/" aria-label={`${brand.name} home`} className="inline-flex items-center gap-3 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
-              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-gold text-forest">
-                <Flag className="h-5 w-5" />
-              </span>
-              <span className="flex flex-col leading-none">
-                <span className="text-[17px] font-extrabold tracking-[0.05em] whitespace-nowrap text-paper uppercase">{brand.name}</span>
-                <span className="mt-1.5 text-[10px] font-semibold tracking-[0.32em] text-champagne/70 uppercase">Indoor Golf</span>
-              </span>
+            {/* official logo on a crisp white badge so the dark-green lettering stays sharp on the green footer */}
+            <Link
+              href="/"
+              aria-label={`${brand.name} home`}
+              className="inline-flex rounded-xl bg-white px-3.5 py-2 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            >
+              <BrandLogo alt={brand.name} className="h-[72px]" />
             </Link>
-            <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-white/65">{brand.seoDescription || brand.tagline}</p>
+            <p className="mt-6 max-w-xs text-[15px] leading-relaxed text-white/90">{brand.seoDescription || brand.tagline}</p>
 
             <ul className="mt-7 flex flex-wrap gap-2.5">
               {socials.map(([k, url]) => {
@@ -187,7 +187,7 @@ export default function Footer() {
                 </li>
               ))}
               <li>
-                <button type="button" onClick={() => openBooking()} className={`${linkBase} font-semibold text-gold hover:text-champagne`}>
+                <button type="button" onClick={() => openBooking()} className={`${linkBase} font-semibold text-white hover:text-white/90`}>
                   {linkDot}
                   {brand.ctaLabel || "Book Now"}
                 </button>
@@ -201,15 +201,15 @@ export default function Footer() {
             <ul className="space-y-3">
               {groupHours(hours.days).map((g) => (
                 <li key={g.label} className="flex items-start gap-3 text-[15px]">
-                  <Clock className="mt-[3px] h-4 w-4 shrink-0 text-gold" />
+                  <Clock className="mt-[3px] h-4 w-4 shrink-0 text-white" />
                   <span className="flex flex-1 flex-wrap justify-between gap-x-4 gap-y-0.5">
-                    <span className="text-white/60">{g.label}</span>
+                    <span className="text-white/90">{g.label}</span>
                     <span className="font-medium text-white/90 tabular-nums">{g.hours}</span>
                   </span>
                 </li>
               ))}
             </ul>
-            {hours.note && <p className="mt-4 text-[13px] leading-relaxed text-white/50">{hours.note}</p>}
+            {hours.note && <p className="mt-4 text-[13px] leading-relaxed text-white/90">{hours.note}</p>}
           </div>
 
           {/* 4 · Contact */}
@@ -218,7 +218,7 @@ export default function Footer() {
             <ul className="space-y-6">
               {contactItems.map(({ Icon, label, value, href, external }) => (
                 <li key={label} className="flex gap-4">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-gold ring-1 ring-white/10">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/[0.06] text-white ring-1 ring-white/10">
                     <Icon className="h-[18px] w-[18px]" />
                   </span>
                   <span className="min-w-0 pt-0.5">
@@ -227,12 +227,12 @@ export default function Footer() {
                       <a
                         href={href}
                         {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                        className="mt-1 block text-[15px] break-words text-white/70 transition-colors hover:text-gold"
+                        className="mt-1 block text-[15px] break-words text-white/90 transition-colors hover:text-white"
                       >
                         {value}
                       </a>
                     ) : (
-                      <span className="mt-1 block text-[15px] break-words text-white/70">{value}</span>
+                      <span className="mt-1 block text-[15px] break-words text-white/90">{value}</span>
                     )}
                   </span>
                 </li>
@@ -243,7 +243,7 @@ export default function Footer() {
 
         {/* bottom bar */}
         <div className="border-t border-white/10 py-7">
-          <p className="text-center text-[13px] text-white/50">
+          <p className="text-center text-[13px] text-white/90">
             Copyright © {brand.name} {year} All Rights Reserved
           </p>
         </div>

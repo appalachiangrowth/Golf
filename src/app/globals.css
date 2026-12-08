@@ -1,28 +1,26 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Salem Golf Zone — fairway green, brass & alabaster design system
+   Salem Golf Zone — vibrant golf-course green on crisp white
    ------------------------------------------------------------------ */
 @theme {
-  --color-ivory: #faf9f6;
-  --color-paper: #ffffff;
-  --color-mist: #f1f3ef;
-  --color-forest: #0f3d2e;
-  --color-forest-soft: #14532d;
-  --color-emerald: #1e5c45;
-  --color-ink: #10231c;
-  --color-body: #4a5650;
-  --color-mute: #6b746f;
-  --color-line: #e6e4de;
-  --color-gold: #c5a059;
-  --color-brass: #9a7b3f;
-  --color-champagne: #f3ead6;
+  --color-ivory: #f8faf8;       /* crisp off-white page background */
+  --color-paper: #ffffff;       /* cards & surfaces */
+  --color-mist: #f1f5f1;        /* subtle fills */
+  --color-forest: #0e7c14;      /* primary golf green */
+  --color-forest-soft: #0a5e0f; /* hover / deep green */
+  --color-emerald: #13961b;     /* bright accent green */
+  --color-tint: #e8f5e9;        /* light green tint for pills & badges */
+  --color-ink: #111827;         /* headings */
+  --color-body: #374151;        /* body copy */
+  --color-mute: #6b7280;        /* secondary text */
+  --color-line: #e5e7eb;        /* hairlines & borders */
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* one clean sans-serif family everywhere (headings use the same face as body text, just bolder) */
   --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --shadow-lift: 0 1px 2px rgb(15 61 46 / 0.05), 0 12px 32px -16px rgb(15 61 46 / 0.22);
+  --shadow-lift: 0 1px 2px rgb(17 24 39 / 0.05), 0 12px 32px -16px rgb(17 24 39 / 0.18);
 }
 
 :root {
@@ -57,8 +55,8 @@ body {
 }
 
 ::selection {
-  background: var(--color-champagne);
-  color: var(--color-forest);
+  background: var(--color-tint);
+  color: var(--color-forest-soft);
 }
 
 /* Display headings — bold, tight sans-serif (same family as body text) */
@@ -83,7 +81,7 @@ body {
 }
 .field:focus {
   border-color: var(--color-forest);
-  box-shadow: 0 0 0 3px rgb(15 61 46 / 0.08);
+  box-shadow: 0 0 0 3px rgb(14 124 20 / 0.12);
 }
 .field::placeholder {
   color: #9ca3af;

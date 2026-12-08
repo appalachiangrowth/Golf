@@ -48,10 +48,10 @@ function BrandEditor() {
           <div className="rounded-xl bg-forest px-6 py-8 text-center">
             <p className="inline-flex items-baseline gap-2">
               <span className="display text-[26px] leading-none text-paper">{b.logoTop || "—"}</span>
-              {b.logoBottom && <span className="h-1 w-1 -translate-y-[3px] rounded-full bg-gold" />}
-              <span className="text-[11px] font-semibold tracking-[0.42em] text-gold">{b.logoBottom}</span>
+              {b.logoBottom && <span className="h-1 w-1 -translate-y-[3px] rounded-full bg-white/80" />}
+              <span className="text-[11px] font-semibold tracking-[0.42em] text-white/90">{b.logoBottom}</span>
             </p>
-            <p className="mt-3 text-xs text-white/60">{b.tagline}</p>
+            <p className="mt-3 text-xs text-white/90">{b.tagline}</p>
           </div>
           <div className="mt-5 rounded-xl border border-line p-4">
             <p className="truncate text-[15px] text-[#1a0dab]">{b.seoTitle}</p>
@@ -81,7 +81,7 @@ function HeroEditor() {
           <div className="grid gap-5 sm:grid-cols-2">
             <TextInput label="Small label above the headline" value={h.eyebrow} onChange={(v) => set({ eyebrow: v })} max={60} className="sm:col-span-2" />
             <TextInput label="Headline (white)" value={h.title} onChange={(v) => set({ title: v })} max={80} />
-            <TextInput label="Headline accent (gold)" value={h.accent} onChange={(v) => set({ accent: v })} max={80} />
+            <TextInput label="Headline accent" value={h.accent} onChange={(v) => set({ accent: v })} max={80} />
             <TextArea label="Subheadline" value={h.subtext} onChange={(v) => set({ subtext: v })} max={300} rows={3} className="sm:col-span-2" />
           </div>
         </Card>
@@ -460,18 +460,18 @@ function ContactEditor() {
           <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_280px]">
             <TextInput label="Hours note (optional)" value={h.note} onChange={(v) => s.patch("hours", { note: v })} max={200} placeholder="e.g. Holiday hours may vary" />
             <div className="rounded-xl bg-forest px-4 py-3.5 text-paper">
-              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-gold uppercase">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-white/90 uppercase">
                 <Clock className="h-3.5 w-3.5" /> Preview on the website
               </p>
               <dl className="mt-2 space-y-1 text-[13px]">
                 {groupHours(h.days).map((g) => (
                   <div key={g.label} className="flex justify-between gap-3">
-                    <dt className="text-white/65">{g.label}</dt>
+                    <dt className="text-white/90">{g.label}</dt>
                     <dd className="text-white/90 tabular-nums">{g.hours}</dd>
                   </div>
                 ))}
               </dl>
-              {h.note && <p className="mt-1.5 text-[11.5px] text-white/55">{h.note}</p>}
+              {h.note && <p className="mt-1.5 text-[11.5px] text-white/90">{h.note}</p>}
             </div>
           </div>
         </Card>

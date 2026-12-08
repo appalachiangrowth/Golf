@@ -33,7 +33,7 @@ function Slideshow({ slides, slideMs }: { slides: string[]; slideMs: number }) {
   const current = count ? frames[index % count] : null;
 
   return (
-    <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_20%,#1E5C45_0%,#14532D_45%,#0A2A1F_100%)]">
+    <div className="absolute inset-0 bg-[radial-gradient(120%_90%_at_30%_20%,#13961B_0%,#0A5E0F_45%,#06470A_100%)]">
       <AnimatePresence initial={false}>
         {current && (
           <motion.div
@@ -77,15 +77,15 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
 
   // z-[3] keeps the ambient golf-ball layer (z-[1]) out of the hero
   return (
-    <section className="relative z-[3] flex min-h-[90vh] flex-col overflow-hidden bg-[#0A2A1F]">
+    <section className="relative z-[3] flex min-h-[90vh] flex-col overflow-hidden bg-[#111827]">
       {/* background: photo slideshow */}
       <div className="absolute inset-0 z-0">
         <Slideshow slides={hero.slides} slideMs={hero.slideMs} />
       </div>
 
       {/* legibility overlays */}
-      <div className="absolute inset-0 z-0 bg-gradient-to-b from-[#0A2A1F]/75 via-[#0A2A1F]/30 to-[#0A2A1F]/85" />
-      <div className="absolute inset-0 z-0 bg-[radial-gradient(70%_60%_at_50%_50%,transparent_0%,rgb(10_42_31/0.35)_100%)]" />
+      <div className="absolute inset-0 z-0 bg-gradient-to-b from-black/55 via-black/15 to-black/65" />
+      <div className="absolute inset-0 z-0 bg-[radial-gradient(70%_60%_at_50%_50%,transparent_0%,rgb(0_0_0/0.35)_100%)]" />
 
       {/* frosted-glass card */}
       <div className="relative z-[2] flex flex-1 items-center justify-center px-5 pt-24 pb-8 sm:px-8 sm:pt-28">
@@ -103,7 +103,7 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
 
           <h1 className="mt-4 text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] [text-shadow:0_2px_18px_rgb(0_0_0/0.35)] sm:text-[44px] md:text-[50px]">
             <span className="block text-white">{hero.title}</span>
-            {hero.accent && <span className="block text-[#C5A059]">{hero.accent}</span>}
+            {hero.accent && <span className="block text-white">{hero.accent}</span>}
           </h1>
 
           <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.4)]">{hero.subtext}</p>
@@ -111,7 +111,7 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
           <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <button
               onClick={onBook}
-              className="group inline-flex items-center justify-center gap-2 rounded-full bg-[#C5A059] px-6 py-3 text-[14.5px] font-semibold text-[#0F3D2E] shadow-[0_10px_24px_-10px_rgb(197_160_89/0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#B8924A] focus-visible:ring-2 focus-visible:ring-[#0F3D2E]/40 focus-visible:outline-none"
+              className="group inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(14_124_20/0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0A5E0F] focus-visible:ring-2 focus-visible:ring-[#0E7C14]/40 focus-visible:outline-none"
             >
               {hero.primaryCta}
               <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
@@ -119,9 +119,9 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
             {hero.secondaryCta && (
             <Link
               href={hero.secondaryHref || "/games/"}
-              className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-[14.5px] font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-[#0F3D2E]/40 focus-visible:outline-none"
+              className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/35 bg-white/10 px-6 py-3 text-[14.5px] font-semibold text-white backdrop-blur-sm transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-[#0E7C14]/40 focus-visible:outline-none"
             >
-              <Play className="h-5 w-5 text-[#C5A059]" />
+              <Play className="h-5 w-5 text-white" />
               {hero.secondaryCta}
             </Link>
             )}
@@ -137,10 +137,10 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
         transition={{ delay: 0.45, duration: 0.8, ease }}
         className="relative z-[2] flex justify-center px-4 pb-8 sm:pb-10"
       >
-        <ul className="flex items-stretch justify-center divide-x divide-white/15 rounded-2xl border border-white/15 bg-[#0A2A1F]/75 px-4 py-3 text-[13px] font-medium text-white/90 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.7)] backdrop-blur-md sm:rounded-full sm:px-8 sm:py-3.5 sm:text-sm">
+        <ul className="flex items-stretch justify-center divide-x divide-white/15 rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-[13px] font-medium text-white/90 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.7)] backdrop-blur-md sm:rounded-full sm:px-8 sm:py-3.5 sm:text-sm">
           {pills.map(({ Icon, label }) => (
             <li key={label} className="flex flex-col items-center justify-center gap-1.5 px-3 text-center sm:flex-row sm:gap-2 sm:px-6 sm:text-left">
-              <Icon className="h-4 w-4 shrink-0 text-[#C5A059]" />
+              <Icon className="h-4 w-4 shrink-0 text-white" />
               <span className="leading-tight sm:whitespace-nowrap">{label}</span>
             </li>
           ))}

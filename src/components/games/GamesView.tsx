@@ -39,7 +39,7 @@ export default function GamesView() {
         <div className="mx-auto grid max-w-7xl divide-y divide-line px-6 sm:px-8 md:grid-cols-3 md:divide-x md:divide-y-0">
           {INFO.map(({ Icon, label, text }) => (
             <div key={label} className="flex gap-4 py-7 md:px-8 md:first:pl-0 md:last:pr-0">
-              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-gold" />
+              <Icon className="mt-0.5 h-5 w-5 shrink-0 text-forest" />
               <div>
                 <p className="text-[11px] font-semibold tracking-[0.2em] text-ink uppercase">{label}</p>
                 <p className="mt-2 text-sm leading-relaxed text-body">{text}</p>

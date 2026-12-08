@@ -133,7 +133,7 @@ export function PageIntro({ title, text, children }: { title: string; text?: Rea
 
 export function Card({ title, text, children, className, aside }: { title?: string; text?: string; children: React.ReactNode; className?: string; aside?: React.ReactNode }) {
   return (
-    <section className={cn("rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgb(15_61_46/0.04)] sm:p-7", className)}>
+    <section className={cn("rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgb(10_94_15/0.04)] sm:p-7", className)}>
       {(title || aside) && (
         <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -375,7 +375,7 @@ export function MediaField({ label, value, onChange, accept = "image/*", hint }:
     <div>
       <p className="mb-1.5 text-[12.5px] font-medium text-ink">{label}</p>
       <div className="flex flex-col gap-4 sm:flex-row">
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-line bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)] sm:w-56">
+        <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl border border-line bg-[radial-gradient(120%_90%_at_20%_10%,#13961B_0%,#0A5E0F_45%,#0E7C14_100%)] sm:w-56">
           {src &&
             (isVideo(src) ? (
               <video src={src} className="h-full w-full object-cover" muted autoPlay loop playsInline />
@@ -421,8 +421,8 @@ export function SaveBar({ dirty, saving, onSave, onDiscard, onDefaults, error, u
     <div className={cn("z-20 mt-8", dirty && "sticky bottom-4")}>
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 shadow-[0_18px_40px_-20px_rgb(15_61_46/0.45)] backdrop-blur-md transition-colors",
-          dirty ? "border-gold/50 bg-[#FFFDF7]/95" : "border-line bg-white/90",
+          "flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 shadow-[0_18px_40px_-20px_rgb(10_94_15/0.45)] backdrop-blur-md transition-colors",
+          dirty ? "border-forest/40 bg-[#F4FBF4]/95" : "border-line bg-white/90",
         )}
       >
         <p className="text-[13px] text-body">
@@ -585,7 +585,7 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
         <ol className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           {slides.map((src, i) => (
             <li key={`${i}-${src}`} className="group overflow-hidden rounded-xl border border-line bg-white">
-              <div className="relative aspect-video bg-[radial-gradient(120%_90%_at_20%_10%,#1E5C45_0%,#14532D_45%,#0F3D2E_100%)]">
+              <div className="relative aspect-video bg-[radial-gradient(120%_90%_at_20%_10%,#13961B_0%,#0A5E0F_45%,#0E7C14_100%)]">
                 {broken[src] ? (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-1 bg-red-50 px-3 text-center">
                     <span className="text-[12px] font-semibold text-red-700">File missing</span>
@@ -603,7 +603,7 @@ export function SlideshowField({ slides, onChange, slideMs, onSpeedChange, defau
                   />
                 )}
                 <span className="absolute top-2 left-2 rounded-full bg-black/55 px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">{i + 1}</span>
-                {i === 0 && <span className="absolute top-2 right-2 rounded-full bg-gold px-2 py-0.5 text-[10.5px] font-semibold text-forest">Shown first</span>}
+                {i === 0 && <span className="absolute top-2 right-2 rounded-full bg-forest px-2 py-0.5 text-[10.5px] font-semibold text-white">Shown first</span>}
               </div>
               <div className="flex items-center justify-between gap-1 px-2 py-1.5">
                 <div className="flex gap-0.5">

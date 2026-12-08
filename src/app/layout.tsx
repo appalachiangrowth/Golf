@@ -26,7 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: content.brand.seoTitle, template: `%s · ${content.brand.name}` },
     description: content.brand.seoDescription,
     applicationName: content.brand.name,
-    icons: { icon: "/favicon.svg" },
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "any" },
+        { url: "/icon.png", type: "image/png", sizes: "512x512" },
+      ],
+      apple: "/apple-icon.png",
+    },
     openGraph: { siteName: content.brand.name, title: content.brand.seoTitle, description: content.brand.seoDescription, type: "website" },
     formatDetection: { telephone: true, email: true, address: true },
     other: {
@@ -38,7 +44,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0F3D2E",
+  themeColor: "#0E7C14",
 };
 
 const DAY_SCHEMA = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

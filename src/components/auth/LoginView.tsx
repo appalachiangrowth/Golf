@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import { ArrowRight, Crown, User } from "@/components/ui/Icons";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
 import { useSite } from "@/context/SiteContext";
 import { cn } from "@/lib/format";
@@ -28,27 +29,27 @@ function AdminChoice({ name, onUser, adminPath = "/admin" }: { name: string; onU
   const router = useRouter();
   return (
     <motion.div key="choice" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-      <p className="text-[11px] font-semibold tracking-[0.24em] text-gold uppercase">Staff account</p>
+      <p className="text-[11px] font-semibold tracking-[0.24em] text-forest uppercase">Staff account</p>
       <h1 className="display mt-3 text-4xl text-ink">Welcome back, {name}.</h1>
       <p className="mt-3 text-[15px] text-body">Where would you like to go?</p>
 
       <div className="mt-8 space-y-3">
         <button
           onClick={() => router.push(adminPath)}
-          className="group flex w-full items-center gap-4 rounded-2xl bg-forest px-5 py-5 text-left text-paper outline-none transition-colors hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-gold/60"
+          className="group flex w-full items-center gap-4 rounded-2xl bg-forest px-5 py-5 text-left text-paper outline-none transition-colors hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40"
         >
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-champagne/30 text-champagne">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-white/30 text-white">
             <Crown className="h-5 w-5" />
           </span>
           <span className="flex-1">
             <span className="block text-[15px] font-semibold">Sign in to Admin Panel</span>
             <span className="mt-0.5 block text-[13px] text-white/65">Bookings, walk-ins, rooms, memberships, lessons &amp; users</span>
           </span>
-          <ArrowRight className="h-4 w-4 text-champagne transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 text-white transition-transform group-hover:translate-x-0.5" />
         </button>
         <button
           onClick={onUser}
-          className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-paper px-5 py-5 text-left outline-none transition-colors hover:border-ink focus-visible:ring-2 focus-visible:ring-gold/60"
+          className="group flex w-full items-center gap-4 rounded-2xl border border-line bg-paper px-5 py-5 text-left outline-none transition-colors hover:border-ink focus-visible:ring-2 focus-visible:ring-forest/40"
         >
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line text-forest">
             <User className="h-5 w-5" />
@@ -131,7 +132,12 @@ export default function LoginView() {
   return (
     <section className="relative flex min-h-[calc(100dvh-4rem)] items-center py-16 sm:py-24">
       <div className="mx-auto grid w-full max-w-6xl gap-14 px-6 sm:px-8 lg:grid-cols-12 lg:items-center lg:gap-20">
+        {/* mobile / tablet: logo above the sign-in card */}
+        <div className="flex justify-center lg:hidden">
+          <BrandLogo alt={BRAND.name} priority className="h-20" />
+        </div>
         <div className="hidden lg:col-span-6 lg:block">
+          <BrandLogo alt={BRAND.name} priority className="mb-10 h-28" />
           <p className="text-[11px] font-semibold tracking-[0.28em] text-emerald uppercase">Members&apos; entrance</p>
           <h2 className="display mt-6 text-6xl text-ink">
             {BRAND.name},
@@ -153,7 +159,7 @@ export default function LoginView() {
                 <AdminChoice name={user!.firstName} onUser={() => router.push("/")} adminPath={wantsAdmin ? safeNext : "/admin"} />
               ) : showUserNotice ? (
                 <motion.div key="signed" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <p className="text-[11px] font-semibold tracking-[0.24em] text-gold uppercase">{wantsAdmin ? "Staff only" : "Signed in"}</p>
+                  <p className="text-[11px] font-semibold tracking-[0.24em] text-forest uppercase">{wantsAdmin ? "Staff only" : "Signed in"}</p>
                   <h1 className="display mt-3 text-3xl text-ink">
                     {wantsAdmin ? `The Admin Panel is for ${BRAND.name} staff.` : `You're signed in, ${user!.firstName}.`}
                   </h1>
@@ -172,7 +178,7 @@ export default function LoginView() {
                 </motion.div>
               ) : (
                 <motion.form key={mode} onSubmit={submit} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} noValidate>
-                  <p className="text-[11px] font-semibold tracking-[0.24em] text-gold uppercase">{mode === "signin" ? "Welcome back" : "New here"}</p>
+                  <p className="text-[11px] font-semibold tracking-[0.24em] text-forest uppercase">{mode === "signin" ? "Welcome back" : "New here"}</p>
                   <h1 className="display mt-3 text-4xl text-ink">{mode === "signin" ? "Sign In" : "Create an account"}</h1>
                   {wantsAdmin && mode === "signin" && <p className="mt-3 text-sm text-body">Please sign in to open the Admin Panel.</p>}
 

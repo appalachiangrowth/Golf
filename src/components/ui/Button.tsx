@@ -14,10 +14,10 @@ interface ButtonProps extends Omit<HTMLMotionProps<"button">, "children"> {
 
 const variants: Record<Variant, string> = {
   primary: "bg-forest text-white hover:bg-forest-soft",
-  dark: "bg-ink text-white hover:bg-black",
+  dark: "bg-forest text-white hover:bg-forest-soft",
   outline: "border border-line bg-paper text-ink hover:border-ink",
   ghost: "text-ink hover:bg-mist",
-  light: "bg-paper text-forest hover:bg-champagne",
+  light: "bg-paper text-forest hover:bg-tint",
 };
 
 const sizes: Record<Size, string> = {

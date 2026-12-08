@@ -60,8 +60,8 @@ function BallDefs() {
         </radialGradient>
         <radialGradient id="gb-shade" cx="0.36" cy="0.32" r="0.72">
           <stop offset="0%" stopColor="#fff" stopOpacity="0" />
-          <stop offset="70%" stopColor="#0F3D2E" stopOpacity="0.08" />
-          <stop offset="100%" stopColor="#0F3D2E" stopOpacity="0.38" />
+          <stop offset="70%" stopColor="#111827" stopOpacity="0.06" />
+          <stop offset="100%" stopColor="#111827" stopOpacity="0.28" />
         </radialGradient>
         <radialGradient id="gb-spec" cx="0.5" cy="0.5" r="0.5">
           <stop offset="0%" stopColor="#fff" stopOpacity="0.95" />
@@ -78,7 +78,7 @@ function BallDefs() {
 function GolfBallSvg({ rotate }: { rotate: number }) {
   return (
     <svg viewBox="0 0 100 100" className="h-full w-full overflow-visible">
-      <ellipse cx="54" cy="96" rx="30" ry="5" fill="#0F3D2E" opacity="0.12" />
+      <ellipse cx="54" cy="96" rx="30" ry="5" fill="#111827" opacity="0.10" />
       <circle cx="50" cy="50" r="48" fill="url(#gb-base)" />
       <g clipPath="url(#gb-clip)">
         <rect x="-20" y="-20" width="140" height="140" fill="url(#gb-dimples)" transform={`rotate(${rotate} 50 50)`} />

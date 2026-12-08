@@ -220,6 +220,20 @@ export const ChevronLeft = (p: IconProps) => (
     <path d="m15 5-7 7 7 7" />
   </Base>
 );
+export const ChevronRight = (p: IconProps) => (
+  <Base {...p}>
+    <path d="m9 6 6 6-6 6" />
+  </Base>
+);
+
+/** Balance scale — "compare" */
+export const Scale = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M12 3v18M7 21h10M5 7h14M12 5.2 5 7M12 5.2 19 7" />
+    <path d="M5 7 2.5 13a3 3 0 0 0 5 0L5 7ZM19 7l-2.5 6a3 3 0 0 0 5 0L19 7Z" />
+  </Base>
+);
+
 export const ChevronDown = (p: IconProps) => (
   <Base {...p}>
     <path d="m6 9 6 6 6-6" />

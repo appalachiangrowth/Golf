@@ -290,7 +290,7 @@ export default function BookingModal() {
                         className={cn("flex w-full items-center gap-4 px-4 py-3.5 text-left transition", active ? "bg-ivory" : "hover:bg-ivory/60")}
                       >
                         <span className={cn("grid h-4 w-4 shrink-0 place-items-center rounded-full border", active ? "border-ink" : "border-line")}>
-                          {active && <span className="h-2 w-2 rounded-full bg-ink" />}
+                          {active && <span className="h-2 w-2 rounded-full bg-forest" />}
                         </span>
                         <span className="flex-1">
                           <span className="block text-sm font-medium text-ink">{b.name}</span>
@@ -320,7 +320,7 @@ export default function BookingModal() {
                         onClick={() => setDate(d)}
                         className={cn(
                           "flex w-[60px] shrink-0 flex-col items-center rounded-xl border py-2.5 transition",
-                          active ? "border-ink bg-ink text-white" : "border-line text-ink hover:border-ink/40",
+                          active ? "border-forest bg-forest text-white" : "border-line text-ink hover:border-forest/40",
                         )}
                       >
                         <span className={cn("text-[10px] tracking-[0.12em] uppercase", active ? "text-white/70" : "text-mute")}>
@@ -344,7 +344,7 @@ export default function BookingModal() {
                       onClick={() => setDuration(d)}
                       className={cn(
                         "rounded-full px-5 py-1.5 text-sm transition",
-                        duration === d ? "bg-ink text-white" : "text-body hover:text-ink",
+                        duration === d ? "bg-forest text-white" : "text-body hover:text-ink",
                       )}
                     >
                       {d === 1 ? "1 hr" : `${d} hrs`}
@@ -369,7 +369,7 @@ export default function BookingModal() {
                         title={disabled ? STATUS_LABEL[status] : hour >= pricing.peakStartHour ? "Peak" : undefined}
                         className={cn(
                           "rounded-full border px-3 py-2 text-[13px] tabular-nums transition",
-                          selected && "border-ink bg-ink text-white",
+                          selected && "border-forest bg-forest text-white",
                           !selected && !disabled && "border-line text-ink hover:border-ink",
                           disabled && "cursor-not-allowed border-transparent bg-mist text-mute/60",
                           status === "booked" && "line-through",
@@ -406,7 +406,7 @@ export default function BookingModal() {
                     type="checkbox"
                     checked={clubRental}
                     onChange={(e) => setClubRental(e.target.checked)}
-                    className="h-4 w-4 shrink-0 accent-[#0F3D2E]"
+                    className="h-4 w-4 shrink-0 accent-[#0E7C14]"
                   />
                 </label>
               </fieldset>

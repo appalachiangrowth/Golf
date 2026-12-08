@@ -26,6 +26,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSite } from "@/context/SiteContext";
 import { cn, toDateKey } from "@/lib/format";
 import { adminApi, type AdminOverview } from "@/services/adminApi";
+import BrandLogo, { BrandEmblem } from "@/components/ui/BrandLogo";
 
 /* ------------------------------------------------------------------ */
 /* Context: overview numbers + toasts                                  */
@@ -120,14 +121,18 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
   return (
     <div className="flex h-full flex-col">
       <div className={cn("flex h-16 shrink-0 items-center gap-3 border-b border-white/10", collapsed ? "justify-center px-0" : "px-5")}>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gold text-forest">
-          <Flag className="h-4.5 w-4.5" />
-        </span>
-        {!collapsed && (
-          <span className="min-w-0 leading-tight">
-            <span className="block truncate text-[14px] font-semibold text-white">{content.brand.name}</span>
-            <span className="block text-[10.5px] tracking-[0.2em] text-gold/90 uppercase">Admin Panel</span>
+        {collapsed ? (
+          /* collapsed: golf-ball emblem on a white badge */
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white p-1 shadow-sm" title={content.brand.name}>
+            <BrandEmblem alt={content.brand.name} className="h-9 w-9" />
           </span>
+        ) : (
+          <>
+            <span className="inline-flex shrink-0 rounded-xl bg-white px-2 py-1 shadow-sm">
+              <BrandLogo alt={content.brand.name} className="h-10" />
+            </span>
+            <span className="min-w-0 text-[10.5px] leading-tight font-semibold tracking-[0.2em] text-white uppercase">Admin Panel</span>
+          </>
         )}
       </div>
       <nav className="no-scrollbar flex-1 overflow-y-auto px-3 py-4" aria-label="Admin">
@@ -136,7 +141,7 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
             {collapsed ? (
               <div className="mx-auto mb-2 h-px w-6 bg-white/10" />
             ) : (
-              <p className="mb-2 px-3 text-[10.5px] font-semibold tracking-[0.18em] text-white/40 uppercase">{g.group}</p>
+              <p className="mb-2 px-3 text-[10.5px] font-semibold tracking-[0.18em] text-white/90 uppercase">{g.group}</p>
             )}
             <ul className="space-y-0.5">
               {g.items.map(({ href, label, Icon }) => {
@@ -150,18 +155,18 @@ function Sidebar({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
                       title={collapsed ? label : undefined}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "group relative flex items-center gap-3 rounded-xl text-[13.5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-gold/60",
+                        "group relative flex items-center gap-3 rounded-xl text-[13.5px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-white/60",
                         collapsed ? "h-10 justify-center" : "h-10 px-3",
-                        active ? "bg-white/[0.09] font-medium text-white" : "text-white/65 hover:bg-white/[0.05] hover:text-white",
+                        active ? "bg-white/[0.09] font-medium text-white" : "text-white/90 hover:bg-white/[0.05] hover:text-white",
                       )}
                     >
-                      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-gold" />}
-                      <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-gold" : "text-white/55 group-hover:text-white/80")} />
+                      {active && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-white" />}
+                      <Icon className={cn("h-[18px] w-[18px] shrink-0", active ? "text-white" : "text-white/90 group-hover:text-white/90")} />
                       {!collapsed && <span className="flex-1 truncate">{label}</span>}
                       {badge !== undefined && (
                         <span
                           className={cn(
-                            "grid min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[10.5px] font-semibold text-forest",
+                            "grid min-w-5 place-items-center rounded-full bg-white px-1.5 text-[10.5px] font-semibold text-forest",
                             collapsed && "absolute top-1 right-1 min-w-4 px-1 text-[9px]",
                           )}
                         >
@@ -193,7 +198,7 @@ function Toasts({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) =>
             exit={{ opacity: 0, x: 24 }}
             role={t.tone === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex items-start gap-3 rounded-xl border bg-white px-4 py-3 text-sm shadow-[0_18px_40px_-18px_rgb(15_61_46/0.45)]",
+              "pointer-events-auto flex items-start gap-3 rounded-xl border bg-white px-4 py-3 text-sm shadow-[0_18px_40px_-18px_rgb(10_94_15/0.45)]",
               t.tone === "success" && "border-forest/15",
               t.tone === "error" && "border-red-200",
               t.tone === "info" && "border-line",
@@ -204,7 +209,7 @@ function Toasts({ toasts, dismiss }: { toasts: Toast[]; dismiss: (id: number) =>
                 "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full",
                 t.tone === "success" && "bg-forest text-white",
                 t.tone === "error" && "bg-red-600 text-white",
-                t.tone === "info" && "bg-gold text-forest",
+                t.tone === "info" && "bg-forest text-white",
               )}
             >
               {t.tone === "error" ? <X className="h-3 w-3" /> : <Check className="h-3 w-3" />}
@@ -347,7 +352,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                 </span>
                 <span className="block text-[11px] text-mute">{user?.username ? `@${user.username}` : user?.email}</span>
               </span>
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-[13px] font-semibold text-gold">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-forest text-[13px] font-semibold text-white">
                 {(user?.firstName?.[0] ?? "A").toUpperCase()}
               </span>
               <button

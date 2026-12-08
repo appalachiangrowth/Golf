@@ -162,7 +162,7 @@ export default function MyBookingsDrawer() {
 
               {plan && (
                 <div className="rounded-xl bg-forest px-5 py-4 text-paper">
-                  <p className="text-[10px] font-semibold tracking-[0.24em] text-champagne uppercase">Membership active</p>
+                  <p className="text-[10px] font-semibold tracking-[0.24em] text-white uppercase">Membership active</p>
                   <p className="mt-1 text-sm text-white/80">
                     Off-Peak ${plan.hourlyDiscount.offPeak} · Standard ${plan.hourlyDiscount.standard} · Peak ${plan.hourlyDiscount.peak} off per
                     hour

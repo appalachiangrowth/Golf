@@ -76,7 +76,7 @@ function TableGroup({ lines }: { lines: string[] }) {
               <td className="py-4 text-ink">
                 {cols[0]}
                 {best && (
-                  <span className="ml-3 rounded-full bg-champagne px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-forest uppercase">
+                  <span className="ml-3 rounded-full bg-tint px-2 py-0.5 text-[10px] font-semibold tracking-[0.12em] text-forest uppercase">
                     Best value
                   </span>
                 )}

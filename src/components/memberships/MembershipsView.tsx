@@ -122,7 +122,7 @@ export default function MembershipsView() {
                 return (
                   <Reveal key={b.title} delay={i * 0.06} className="bg-paper">
                     <div className="h-full p-8">
-                      <Icon className="h-5 w-5 text-gold" />
+                      <Icon className="h-5 w-5 text-forest" />
                       <h3 className="display mt-6 text-2xl text-ink">{b.title}</h3>
                       <p className="mt-4 text-[15px] leading-relaxed text-body">{b.text}</p>
                     </div>

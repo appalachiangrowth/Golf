@@ -79,7 +79,7 @@ export default function WhatsappSettings() {
           title="WhatsApp Cloud API"
           aside={
             <span className={cn("inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold", w.configured ? "bg-forest text-white" : "bg-amber-100 text-amber-900")}>
-              <span className={cn("h-2 w-2 rounded-full", w.configured ? "bg-gold" : "bg-amber-500")} />
+              <span className={cn("h-2 w-2 rounded-full", w.configured ? "bg-emerald" : "bg-amber-500")} />
               {w.configured ? "Connected" : "Development mode"}
             </span>
           }

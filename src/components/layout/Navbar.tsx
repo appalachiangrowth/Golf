@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from "framer-motion";
 import { useEffect, useState } from "react";
-import { ArrowRight, Calendar, Flag, Mail, MapPin, Menu, Phone, User, X } from "@/components/ui/Icons";
+import { ArrowRight, Calendar, Mail, MapPin, Menu, Phone, User, X } from "@/components/ui/Icons";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { useAuth } from "@/context/AuthContext";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
@@ -55,26 +56,17 @@ export default function Navbar() {
         )}
       >
         <nav className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center px-6 sm:px-8 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-3 xl:gap-6 2xl:grid-cols-[1fr_auto_1fr]">
-          {overlay ? (
-            /* Home-only overlay wordmark: brass mark + white brand name / INDOOR GOLF */
-            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex shrink-0 items-center gap-2.5 justify-self-start whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#C5A059]/60">
-              <span className="grid h-8 w-8 place-items-center rounded-full bg-[#C5A059] text-[#0F3D2E]">
-                <Flag className="h-4 w-4" />
-              </span>
-              <span className="flex flex-col leading-none">
-                <span className="text-[15px] font-extrabold tracking-[0.06em] text-white">
-                  {BRAND.logoTop} {BRAND.logoBottom}
-                </span>
-                <span className="mt-1 text-[9.5px] font-semibold tracking-[0.32em] text-white/65">INDOOR GOLF</span>
-              </span>
-            </Link>
-          ) : (
-            <Link href="/" aria-label={`${BRAND.name} home`} className="inline-flex shrink-0 items-baseline gap-2 justify-self-start whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-gold/60">
-              <span className="display text-[22px] leading-none text-forest">{BRAND.logoTop}</span>
-              <span className="h-1 w-1 -translate-y-[3px] rounded-full bg-gold" />
-              <span className="text-[11px] font-semibold leading-none tracking-[0.42em] text-ink">{BRAND.logoBottom}</span>
-            </Link>
-          )}
+          {/* official logo — on the home hero photo it sits on a white badge so the dark-green lettering stays readable */}
+          <Link
+            href="/"
+            aria-label={`${BRAND.name} home`}
+            className={cn(
+              "inline-flex shrink-0 items-center justify-self-start rounded-xl outline-none transition-colors duration-500 focus-visible:ring-2",
+              overlay ? "bg-white/95 px-2 py-1 shadow-[0_6px_18px_-8px_rgb(0_0_0/0.45)] focus-visible:ring-white/60" : "focus-visible:ring-forest/40",
+            )}
+          >
+            <BrandLogo alt={BRAND.name} priority className={overlay ? "h-[34px] lg:h-[40px]" : "h-[36px] lg:h-[44px]"} />
+          </Link>
 
           <ul className="hidden items-center gap-1 justify-self-center lg:flex">
             {LINKS.map((l) => {
@@ -85,7 +77,7 @@ export default function Navbar() {
                     href={l.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex flex-col items-center rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap xl:px-4 font-medium tracking-[-0.005em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60",
+                      "relative flex flex-col items-center rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap xl:px-4 font-medium tracking-[-0.005em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-forest/40",
                       overlay
                         ? active
                           ? "text-white"
@@ -99,7 +91,7 @@ export default function Navbar() {
                     {active && (
                       <motion.span
                         layoutId="nav-dot"
-                        className={cn("absolute -bottom-0.5 h-1 w-1 rounded-full", overlay ? "bg-[#C5A059]" : "bg-emerald")}
+                        className={cn("absolute -bottom-0.5 h-1 w-1 rounded-full", overlay ? "bg-white" : "bg-forest")}
                         transition={{ type: "spring", stiffness: 420, damping: 34 }}
                       />
                     )}
@@ -115,7 +107,7 @@ export default function Navbar() {
                 href={ci.phoneHref}
                 title={`Call ${BRAND.name}`}
                 className={cn(
-                  "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap tabular-nums outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 lg:inline-flex",
+                  "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap tabular-nums outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-forest/40 lg:inline-flex",
                   overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
                 )}
               >
@@ -130,7 +122,7 @@ export default function Navbar() {
                   onClick={logout}
                   title={`Signed in as ${user.username ?? user.email ?? user.firstName}`}
                   className={cn(
-                    "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                    "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-forest/40 sm:inline-flex",
                     overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
                   )}
                 >
@@ -142,7 +134,7 @@ export default function Navbar() {
                 <Link
                   href="/login"
                   className={cn(
-                    "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                    "hidden items-center gap-1.5 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-forest/40 sm:inline-flex",
                     overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
                   )}
                 >
@@ -154,7 +146,7 @@ export default function Navbar() {
             <button
               onClick={openDrawer}
               className={cn(
-                "hidden items-center gap-2 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
+                "hidden items-center gap-2 rounded-full px-2 py-1.5 text-[13.5px] font-medium whitespace-nowrap outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-forest/40 sm:inline-flex",
                 overlay ? "text-white/80 hover:text-white" : "text-mute hover:text-ink",
               )}
             >
@@ -163,7 +155,7 @@ export default function Navbar() {
               <span
                 className={cn(
                   "grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums transition-colors",
-                  count > 0 ? (overlay ? "bg-[#C5A059] text-[#0F3D2E]" : "bg-forest text-paper") : overlay ? "bg-white/15 text-white/80" : "bg-mist text-mute",
+                  count > 0 ? (overlay ? "bg-white text-forest" : "bg-forest text-paper") : overlay ? "bg-white/15 text-white/80" : "bg-mist text-mute",
                 )}
               >
                 {count}
@@ -172,8 +164,8 @@ export default function Navbar() {
             <button
               onClick={() => openBooking()}
               className={cn(
-                "hidden h-10 items-center gap-2 rounded-full px-4 text-[13.5px] whitespace-nowrap xl:px-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-gold/60 sm:inline-flex",
-                overlay ? "bg-[#C5A059] font-semibold text-[#0F3D2E] hover:bg-[#B8924A]" : "bg-ink font-medium text-white hover:bg-forest",
+                "hidden h-10 items-center gap-2 rounded-full px-4 text-[13.5px] whitespace-nowrap xl:px-5 outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-forest/40 sm:inline-flex",
+                overlay ? "bg-forest font-semibold text-white hover:bg-forest-soft" : "bg-forest font-semibold text-white hover:bg-forest-soft",
               )}
             >
               {BRAND.ctaLabel}

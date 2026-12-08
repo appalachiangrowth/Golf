@@ -33,7 +33,7 @@ function Field({ label, children, className }: { label: string; children: React.
 }
 
 /** inputs inside the white card: pure white, a touch taller and rounder */
-const input = "field h-10 !rounded-xl !bg-white !py-2 !text-sm shadow-[0_1px_2px_rgb(15_61_46/0.04)]";
+const input = "field h-10 !rounded-xl !bg-white !py-2 !text-sm shadow-[0_1px_2px_rgb(10_94_15/0.04)]";
 
 const FEATURES = [
   { Icon: Golfer, label: ["Expert", "Coaching"] },
@@ -211,7 +211,7 @@ export default function LessonBookingForm() {
             Choose a lesson or package and a preferred time. Ask about discounted junior rates.
           </p>
 
-          <ul ref={featuresRef} className="mt-7 grid max-w-md grid-cols-3 divide-x divide-gold/50">
+          <ul ref={featuresRef} className="mt-7 grid max-w-md grid-cols-3 divide-x divide-forest/25">
             {FEATURES.map(({ Icon, label }) => (
               <li key={label.join(" ")} className="flex flex-col items-center gap-2 px-2 text-center">
                 <Icon className="h-8 w-8 text-forest drop-shadow-[0_0_8px_rgb(250_249_246/0.95)]" strokeWidth={1.6} />
@@ -264,7 +264,7 @@ export default function LessonBookingForm() {
         </Reveal>
 
         <Reveal delay={0.08} className="lg:col-span-7">
-          <div className="rounded-3xl bg-white/95 p-6 shadow-xl shadow-[rgb(15_61_46/0.12)] ring-1 ring-black/5 backdrop-blur-sm lg:p-7">
+          <div className="rounded-3xl bg-white/95 p-6 shadow-xl shadow-[rgb(10_94_15/0.12)] ring-1 ring-black/5 backdrop-blur-sm lg:p-7">
             <AnimatePresence mode="wait">
               {saved ? (
                 <motion.div key="saved" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="py-6 text-center">
@@ -341,7 +341,7 @@ export default function LessonBookingForm() {
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-6 text-[14.5px] font-semibold text-white shadow-lg shadow-[rgb(15_61_46/0.25)] transition hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-gold/60 focus-visible:outline-none disabled:opacity-60"
+                      className="inline-flex h-11 items-center gap-2 rounded-full bg-forest px-6 text-[14.5px] font-semibold text-white shadow-lg shadow-[rgb(10_94_15/0.25)] transition hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:outline-none disabled:opacity-60"
                     >
                       {submitting ? "Sending…" : "Submit"}
                       {!submitting && <ArrowRight className="h-4 w-4" />}

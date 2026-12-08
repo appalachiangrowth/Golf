@@ -17,7 +17,7 @@ function Stat({ label, value, sub, href }: { label: string; value: string | numb
     </>
   );
   return href ? (
-    <Link href={href} className="rounded-2xl border border-line bg-white p-5 transition hover:border-forest/30 hover:shadow-[0_12px_30px_-18px_rgb(15_61_46/0.35)]">
+    <Link href={href} className="rounded-2xl border border-line bg-white p-5 transition hover:border-forest/30 hover:shadow-[0_12px_30px_-18px_rgb(10_94_15/0.35)]">
       {inner}
     </Link>
   ) : (
@@ -43,7 +43,7 @@ export default function Dashboard() {
     <>
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.24em] text-brass uppercase">{formatDateLong(today)}</p>
+          <p className="text-[11px] font-semibold tracking-[0.24em] text-forest uppercase">{formatDateLong(today)}</p>
           <h2 className="display mt-2 text-[40px] leading-tight text-ink">
             {greeting}, <span className="text-forest">{user?.firstName}</span>
           </h2>
@@ -66,7 +66,7 @@ export default function Dashboard() {
         <section className="rounded-2xl border border-line bg-white">
           <div className="flex items-center justify-between border-b border-line px-6 py-4">
             <h3 className="flex items-center gap-2 text-[15px] font-semibold text-ink">
-              <Calendar className="h-4.5 w-4.5 text-brass" /> Today&apos;s schedule
+              <Calendar className="h-4.5 w-4.5 text-forest" /> Today&apos;s schedule
             </h3>
             <Link href="/admin/bookings" className="text-[13px] font-medium text-forest hover:underline">
               All bookings

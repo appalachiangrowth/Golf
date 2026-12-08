@@ -10,16 +10,16 @@ import { cn } from "@/lib/format";
 
 const ease = [0.22, 1, 0.36, 1] as const;
 
-/** Small uppercase label with a gold hairline lead-in. */
+/** Small uppercase label with a green hairline lead-in. */
 export function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
   return (
     <p
       className={cn(
         "flex items-center gap-3 text-[11px] font-semibold tracking-[0.24em] uppercase",
-        light ? "text-champagne" : "text-emerald",
+        light ? "text-white" : "text-forest",
       )}
     >
-      <span className={cn("h-px w-8", light ? "bg-champagne/60" : "bg-gold")} />
+      <span className={cn("h-px w-8", light ? "bg-white/60" : "bg-forest")} />
       {children}
     </p>
   );
