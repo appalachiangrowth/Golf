@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import TextAnimator from "@/components/ui/TextAnimator";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
@@ -83,6 +84,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <LoungeProvider>
               <Navbar />
               <main className="relative">{children}</main>
+              <TextAnimator />
               <Footer />
               <BookingModal />
               <MyBookingsDrawer />

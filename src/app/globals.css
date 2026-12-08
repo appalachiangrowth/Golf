@@ -145,6 +145,52 @@ body {
   transform: scale(0.98);
 }
 
+/* Text reveal (classes added by components/ui/TextAnimator) */
+.tx-h {
+  opacity: 0;
+  transform: translateY(0.5em);
+  filter: blur(8px);
+  transition:
+    opacity 700ms ease-out,
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 800ms ease-out,
+    text-shadow 400ms ease-out,
+    translate 400ms ease-out;
+}
+.tx-p {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 700ms ease-out,
+    transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.tx-h.tx-in,
+.tx-p.tx-in {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+/* headings: gentle lift + green glow on hover (and on tap on phones) */
+@media (hover: hover) {
+  .tx-h.tx-in:hover {
+    translate: 0 -2px;
+    text-shadow: 0 6px 22px rgb(19 150 27 / 0.28);
+  }
+}
+.tx-h.tx-in:active {
+  translate: 0 -1px;
+  text-shadow: 0 4px 16px rgb(19 150 27 / 0.3);
+}
+/* phones: a slightly longer, more noticeable rise */
+@media (max-width: 639px) {
+  .tx-h {
+    transform: translateY(0.7em) scale(0.98);
+  }
+  .tx-p {
+    transform: translateY(20px);
+  }
+}
+
 /* Respect "reduce motion": keep things instant and still */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -157,5 +203,11 @@ body {
   }
   .card-lift:hover {
     transform: none;
+  }
+  .tx-h,
+  .tx-p {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
   }
 }

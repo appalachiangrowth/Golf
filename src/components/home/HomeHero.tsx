@@ -72,12 +72,13 @@ function Slideshow({ slides, slideMs }: { slides: string[]; slideMs: number }) {
 
 export default function HomeHero({ onBook }: { onBook: () => void }) {
   const { content, fill } = useSite();
+  const reduce = useReducedMotion();
   const hero = content.hero;
   const pills = hero.pills.map((label, i) => ({ Icon: PILL_ICONS[i % PILL_ICONS.length], label: fill(label) }));
 
   // z-[3] keeps the hero above the page sections that follow
   return (
-    <section className="relative z-[3] flex min-h-[90vh] flex-col overflow-hidden bg-[#111827]">
+    <section className="relative z-[3] flex min-h-[64svh] flex-col overflow-hidden sm:min-h-[90vh] bg-[#111827]">
       {/* background: photo slideshow */}
       <div className="absolute inset-0 z-0">
         <Slideshow slides={hero.slides} slideMs={hero.slideMs} />
@@ -88,12 +89,12 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
       <div className="absolute inset-0 z-0 bg-[radial-gradient(70%_60%_at_50%_50%,transparent_0%,rgb(0_0_0/0.35)_100%)]" />
 
       {/* frosted-glass card */}
-      <div className="relative z-[2] flex flex-1 items-center justify-center px-5 pt-24 pb-8 sm:px-8 sm:pt-28">
+      <div className="relative z-[2] flex flex-1 items-center justify-center px-5 pt-20 pb-5 sm:px-8 sm:pt-28 sm:pb-8">
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.9, ease }}
-          className="w-full max-w-xl rounded-[28px] border border-white/25 bg-white/[0.12] px-6 py-8 text-center shadow-[0_20px_60px_-25px_rgb(0_0_0/0.6)] backdrop-blur-[6px] md:px-10 md:py-10"
+          className="w-full max-w-xl rounded-[28px] border border-white/25 bg-white/[0.12] px-5 py-6 text-center shadow-[0_20px_60px_-25px_rgb(0_0_0/0.6)] backdrop-blur-[6px] sm:px-6 sm:py-8 md:px-10 md:py-10"
         >
           {hero.eyebrow && <p className="flex items-center justify-center gap-2 text-[11px] font-semibold tracking-[0.14em] whitespace-nowrap text-white/85 uppercase sm:gap-3 sm:text-xs sm:tracking-[0.22em]">
             <span className="h-px w-4 bg-white/50 sm:w-6" />
@@ -101,14 +102,14 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
             <span className="h-px w-4 bg-white/50 sm:w-6" />
           </p>}
 
-          <h1 className="mt-4 text-[34px] leading-[1.05] font-extrabold tracking-[-0.035em] [text-shadow:0_2px_18px_rgb(0_0_0/0.35)] sm:text-[44px] md:text-[50px]">
+          <h1 className="mt-3 text-[30px] leading-[1.05] sm:mt-4 font-extrabold tracking-[-0.035em] [text-shadow:0_2px_18px_rgb(0_0_0/0.35)] sm:text-[44px] md:text-[50px]">
             <span className="block text-white">{hero.title}</span>
             {hero.accent && <span className="block text-white">{hero.accent}</span>}
           </h1>
 
-          <p className="mx-auto mt-4 max-w-md text-[15px] leading-relaxed text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.4)]">{hero.subtext}</p>
+          <p className="mx-auto mt-3 max-w-md text-[14px] sm:mt-4 sm:text-[15px] leading-relaxed text-white/85 [text-shadow:0_1px_10px_rgb(0_0_0/0.4)]">{hero.subtext}</p>
 
-          <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+          <div className="mt-5 flex flex-col items-stretch justify-center gap-2.5 sm:mt-7 sm:flex-row sm:items-center sm:gap-3">
             <button
               onClick={onBook}
               className="group inline-flex items-center justify-center gap-2 rounded-full bg-forest px-6 py-3 text-[14.5px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(14_124_20/0.8)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0A5E0F] focus-visible:ring-2 focus-visible:ring-[#0E7C14]/40 focus-visible:outline-none"
@@ -135,14 +136,22 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.45, duration: 0.8, ease }}
-        className="relative z-[2] flex justify-center px-4 pb-8 sm:pb-10"
+        className="relative z-[2] flex justify-center px-4 pb-5 sm:pb-10"
       >
-        <ul className="flex items-stretch justify-center divide-x divide-white/15 rounded-2xl border border-white/15 bg-black/45 px-4 py-3 text-[13px] font-medium text-white/90 shadow-[0_16px_40px_-16px_rgb(0_0_0/0.7)] backdrop-blur-md sm:rounded-full sm:px-8 sm:py-3.5 sm:text-sm">
-          {pills.map(({ Icon, label }) => (
-            <li key={label} className="flex flex-col items-center justify-center gap-1.5 px-3 text-center sm:flex-row sm:gap-2 sm:px-6 sm:text-left">
-              <Icon className="h-4 w-4 shrink-0 text-white" />
-              <span className="leading-tight sm:whitespace-nowrap">{label}</span>
-            </li>
+        <ul className="flex items-stretch justify-center divide-x divide-white/20 rounded-2xl border border-white/25 bg-[linear-gradient(135deg,rgb(19_150_27/0.92),rgb(10_94_15/0.92))] px-2 py-2 text-[13px] font-semibold text-white shadow-[0_18px_40px_-16px_rgb(10_94_15/0.8)] backdrop-blur-md sm:rounded-full sm:px-3 sm:py-2 sm:text-sm">
+          {pills.map(({ Icon, label }, i) => (
+            <motion.li
+              key={label}
+              initial={reduce ? false : { opacity: 0, y: 14, scale: 0.92 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ delay: 0.65 + i * 0.12, duration: 0.55, ease }}
+              className="group flex cursor-default flex-col items-center justify-center gap-1.5 px-3 py-1.5 text-center sm:flex-row sm:gap-2 sm:px-5 sm:text-left"
+            >
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/15 transition-all duration-300 group-hover:scale-110 group-hover:rotate-[-8deg] group-hover:bg-white group-hover:text-forest group-active:scale-95">
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="leading-tight transition-transform duration-300 group-hover:translate-x-0.5 sm:whitespace-nowrap">{label}</span>
+            </motion.li>
           ))}
         </ul>
       </motion.div>

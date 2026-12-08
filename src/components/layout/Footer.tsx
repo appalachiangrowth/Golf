@@ -246,6 +246,17 @@ export default function Footer() {
           <p className="text-center text-[12.5px] text-white/90">
             Copyright © {brand.name} {year} All Rights Reserved
           </p>
+          <p className="mt-1 text-center text-[12px] text-white/90">
+            Powered by{" "}
+            <a
+              href="https://appalachiangrowthsolutions.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link-underline font-semibold text-white"
+            >
+              Appalachian Growth Solutions
+            </a>
+          </p>
         </div>
       </div>
     </footer>
