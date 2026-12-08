@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import PageHero, { Eyebrow, TextLink } from "@/components/ui/PageHero";
+import { Eyebrow } from "@/components/ui/PageHero";
+import PageBanner from "@/components/ui/PageBanner";
 import Reveal from "@/components/ui/Reveal";
 import Button from "@/components/ui/Button";
 import { Crown, Users } from "@/components/ui/Icons";
@@ -59,14 +60,11 @@ export default function MembershipsView() {
 
   return (
     <>
-      <PageHero
-        eyebrow="Memberships"
-        title="Become A"
-        accent="Member"
-        subtext={becomeMember.text}
-        cta={{ label: becomeMember.title, onClick: () => document.getElementById("membership")?.scrollIntoView({ behavior: "smooth" }) }}
-        secondary={<TextLink onClick={() => openBooking()}>{BRAND.ctaLabel}</TextLink>}
+      <PageBanner
+        title={becomeMember.title || "Become A Member"}
         photo={PHOTOS.membership}
+        secondary={{ label: "View Membership", onClick: () => document.getElementById("membership")?.scrollIntoView({ behavior: "smooth" }) }}
+        cta={{ label: BRAND.ctaLabel || "Book Activity", onClick: () => openBooking() }}
       />
 
       <section id="membership" className="scroll-mt-20 py-24 lg:py-32">

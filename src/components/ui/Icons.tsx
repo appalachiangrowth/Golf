@@ -303,3 +303,11 @@ export const Gamepad = (p: IconProps) => (
     <circle cx="17.5" cy="12.5" r=".6" fill="currentColor" />
   </Base>
 );
+
+/** Two crossed golf clubs — club-fittings */
+export const ClubsCrossed = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M5 3.5 17.2 17.6M19 3.5 6.8 17.6" />
+    <path d="m17.2 17.6 2.6.4a1.3 1.3 0 0 1 .3 2.4l-1.4.6a1.7 1.7 0 0 1-2.3-1.2ZM6.8 17.6l-2.6.4a1.3 1.3 0 0 0-.3 2.4l1.4.6a1.7 1.7 0 0 0 2.3-1.2Z" />
+  </Base>
+);

@@ -10,9 +10,8 @@ const CONTAINER_PAD = 32;
 /**
  * A crisp, dimpled golf ball that rolls down the right-hand margin of the home
  * page as you scroll — from just below the hero to the end of the FAQ / Plan
- * Your Visit section. It only ever moves inside the empty margin beside the
- * content, so it never covers text or buttons, and it is hidden when the
- * screen is too narrow to have a margin wide enough for it.
+ * Your Visit section. It stays in the right-hand margin (or, on laptop widths,
+ * hugs the right edge), so it never covers text or buttons. Hidden below 1024px.
  */
 export default function ScrollGolfBall({ track }: { track: RefObject<HTMLElement | null> }) {
   const reduce = useReducedMotion();
@@ -41,8 +40,13 @@ export default function ScrollGolfBall({ track }: { track: RefObject<HTMLElement
   const progress = useSpring(scrollYProgress, { stiffness: 110, damping: 22, mass: 0.35 });
 
   const gutter = box?.gutter ?? 0;
-  const size = Math.round(Math.min(64, Math.max(40, gutter * 0.5)));
-  const sway = Math.max(0, (gutter - size) / 2 - 10);
+  // Wide screens: the ball rolls inside the empty margin beside the content.
+  // Laptop widths (≈1024–1360px, e.g. 1280px at 150% Windows scaling) have almost no margin,
+  // so a smaller ball hugs the right edge instead, overlapping only the cards' outer padding.
+  const roomy = gutter >= 84;
+  const size = roomy ? Math.round(Math.min(64, Math.max(44, gutter * 0.5))) : 40;
+  const sway = roomy ? Math.max(0, (gutter - size) / 2 - 10) : 5;
+  const left = roomy ? (gutter - size) / 2 : gutter - size - 8;
   const travel = Math.max(0, (box?.height ?? 0) - size - 80);
 
   const y = useTransform(progress, (v) => 24 + v * travel);
@@ -51,8 +55,7 @@ export default function ScrollGolfBall({ track }: { track: RefObject<HTMLElement
   // shadow follows the sway so the ball looks like it is rolling over a surface
   const shadowScale = useTransform(progress, (v) => (reduce ? 1 : 0.85 + 0.15 * Math.abs(Math.cos(v * Math.PI * 6))));
 
-  // hide where there is no room in the margin (tablets, phones, small laptop windows)
-  if (!box || gutter < size + 20) return null;
+  if (!box) return null;
 
   return (
     <div
@@ -60,7 +63,7 @@ export default function ScrollGolfBall({ track }: { track: RefObject<HTMLElement
       className="pointer-events-none absolute inset-y-0 right-0 z-20 hidden lg:block"
       style={{ width: gutter }}
     >
-      <motion.div className="absolute top-0 will-change-transform" style={{ y, x, left: (gutter - size) / 2, width: size, height: size }}>
+      <motion.div className="absolute top-0 will-change-transform" style={{ y, x, left, width: size, height: size }}>
         <motion.span
           className="absolute -bottom-2 left-1/2 h-2.5 -translate-x-1/2 rounded-[50%] bg-black/20 blur-[4px]"
           style={{ width: size * 0.8, scaleX: shadowScale }}

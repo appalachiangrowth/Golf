@@ -30,7 +30,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
   const fairway = unsplashUrl(PHOTOS.fairway.id, 900);
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-paper via-paper to-mist/50 pt-28 pb-40 lg:pt-32 lg:pb-44">
+    <section className="relative overflow-hidden bg-gradient-to-b from-paper via-paper to-mist/50 pt-14 pb-32 lg:pt-16 lg:pb-36">
       <div aria-hidden className="pointer-events-none absolute -top-48 right-[-10%] h-[620px] w-[620px] rounded-full bg-[radial-gradient(circle,rgb(19_150_27/0.10),transparent_65%)]" />
       <FairwayWaves strong className="h-36 lg:h-44" />
 
@@ -44,7 +44,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
             </p>
           </Reveal>
           <Reveal delay={0.06}>
-            <h1 className="mt-6 text-[44px] leading-[1.02] font-extrabold tracking-[-0.04em] text-ink sm:text-[56px] lg:text-[60px] xl:text-[64px]">
+            <h2 className="mt-6 text-[40px] leading-[1.03] font-extrabold tracking-[-0.04em] text-ink sm:text-[50px] lg:text-[52px] xl:text-[56px]">
               {title}
               {accent && (
                 <span className="relative block pb-4 text-forest italic">
@@ -52,19 +52,19 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
                   <Swoosh className="absolute -bottom-0.5 left-[28%] h-4 w-[58%]" color="#0E7C14" />
                 </span>
               )}
-            </h1>
+            </h2>
           </Reveal>
           {intro && (
             <Reveal delay={0.12}>
-              <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-body sm:text-[18px]">{intro}</p>
+              <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-body sm:text-[17px]">{intro}</p>
             </Reveal>
           )}
           <Reveal delay={0.18}>
-            <div className="mt-9 flex flex-wrap gap-4">
+            <div className="mt-8 flex flex-wrap gap-4">
               <button
                 type="button"
                 onClick={onBook}
-                className="press group inline-flex h-14 items-center gap-3 rounded-full bg-forest px-8 text-[16px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] outline-none hover:-translate-y-0.5 hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
+                className="press group inline-flex h-[52px] items-center gap-3 rounded-full bg-forest px-7 text-[16px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] outline-none hover:-translate-y-0.5 hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
               >
                 {ctaLabel}
                 <ArrowRight className="h-5 w-5" strokeWidth={2.2} />
@@ -72,7 +72,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
               <button
                 type="button"
                 onClick={onCompare}
-                className="press group inline-flex h-14 items-center gap-3 rounded-full border-2 border-forest/80 bg-white px-8 text-[16px] font-bold text-ink outline-none hover:-translate-y-0.5 hover:bg-tint focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
+                className="press group inline-flex h-[52px] items-center gap-3 rounded-full border-2 border-forest/80 bg-white px-7 text-[16px] font-bold text-ink outline-none hover:-translate-y-0.5 hover:bg-tint focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
               >
                 Compare Rooms
                 <ArrowRight className="h-5 w-5 text-forest" strokeWidth={2.2} />
@@ -82,7 +82,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
         </div>
 
         {/* visual */}
-        <div className="relative h-[340px] sm:h-[460px] lg:col-span-6 lg:h-[540px]">
+        <div className="relative h-[320px] sm:h-[400px] lg:col-span-6 lg:h-[440px]">
           {/* framed photo */}
           <motion.div
             initial={reduce ? false : { opacity: 0, x: 40 }}
@@ -104,7 +104,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
             <div className="absolute inset-0" style={{ clipPath: `url(#blob-${uid})` }}>
               <div className="absolute inset-0 bg-white" />
               <div className="absolute inset-[5px]" style={{ clipPath: `url(#blob-${uid})` }}>
-                <Photo photo={photo} className="h-full w-full" sizes="(min-width: 1024px) 520px, 80vw" width={1200} priority />
+                <Photo photo={photo} className="h-full w-full" sizes="(min-width: 1024px) 460px, 80vw" width={1200} />
               </div>
             </div>
           </motion.div>
@@ -123,8 +123,8 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
                 <path d={GOLFER_PATH} fillRule="evenodd" />
               </clipPath>
               <linearGradient id={`golfer-fill-${uid}`} x1="0" x2="0.3" y1="0" y2="1">
-                <stop offset="0" stopColor="#2FB534" />
-                <stop offset="0.55" stopColor="#13961B" />
+                <stop offset="0" stopColor="#5CCB5F" />
+                <stop offset="0.5" stopColor="#22A82A" />
                 <stop offset="1" stopColor="#0E7C14" />
               </linearGradient>
               <linearGradient id={`golfer-fade-${uid}`} x1="0" x2="0" y1="0" y2="1">
@@ -154,7 +154,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
       </div>
 
       {/* feature row */}
-      <div className="relative z-[2] mx-auto mt-14 max-w-7xl px-6 sm:px-8 lg:mt-10">
+      <div className="relative z-[2] mx-auto mt-10 max-w-7xl px-6 sm:px-8 lg:mt-6">
         <FeatureTrio variant="inline" />
       </div>
     </section>

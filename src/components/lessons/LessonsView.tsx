@@ -1,6 +1,8 @@
 "use client";
 
-import PageHero, { Eyebrow, TextLink } from "@/components/ui/PageHero";
+import { Eyebrow } from "@/components/ui/PageHero";
+import PageBanner from "@/components/ui/PageBanner";
+import { useLounge } from "@/context/LoungeContext";
 import Reveal from "@/components/ui/Reveal";
 import Photo from "@/components/ui/Photo";
 import { useSite } from "@/context/SiteContext";
@@ -14,18 +16,16 @@ function scrollTo(id: string) {
 
 export default function LessonsView() {
   const { content } = useSite();
+  const { openBooking } = useLounge();
   const BRAND = content.brand;
   const LESSONS_COPY = content.lessons;
   return (
     <>
-      <PageHero
-        eyebrow="Lessons"
-        title="Improve Your Game"
-        accent={LESSONS_COPY.heroAccent}
-        subtext="A PGA Professional will break down your game from tee to green to help diagnose areas that need improvement."
-        cta={{ label: BRAND.ctaLabel, onClick: () => scrollTo("book-lesson") }}
-        secondary={<TextLink onClick={() => scrollTo("pricing")}>View pricing</TextLink>}
+      <PageBanner
+        title={`Swing into Wisdom ${LESSONS_COPY.heroAccent || "with Our Lessons"}`.trim()}
         photo={PHOTOS.lessonsHero}
+        secondary={{ label: "View Pricing", onClick: () => scrollTo("pricing") }}
+        cta={{ label: BRAND.ctaLabel || "Book Activity", onClick: () => openBooking() }}
       />
 
       {/* Game Analysis */}

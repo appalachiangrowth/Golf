@@ -118,9 +118,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
               <span aria-hidden className="mt-4 block h-1.5 w-20 rounded-full bg-gradient-to-r from-forest to-emerald" />
 
               <ul
-                role="listbox"
                 aria-label="Simulator rooms"
-                aria-activedescendant={`room-opt-${room.id}`}
                 className={cn("relative mt-7 space-y-3", many && "max-h-[332px] overflow-y-auto py-1 pr-2")}
               >
                 {BAYS.map((b, i) => {
@@ -133,21 +131,22 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                       viewport={{ once: true, margin: "-40px" }}
                       transition={{ duration: 0.5, delay: 0.15 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
                       key={b.id}
-                      id={`room-opt-${b.id}`}
-                      role="option"
-                      aria-selected={active}
                       onMouseEnter={() => setActiveId(b.id)}
                       className={cn(
-                        "group flex items-center gap-3 rounded-full border bg-white py-2.5 pr-2.5 pl-2.5 transition-all duration-300 ease-out sm:gap-4",
+                        "group rounded-full border bg-white transition-all duration-300 ease-out",
                         active
                           ? "border-forest/50 shadow-[0_12px_28px_-14px_rgb(14_124_20/0.55)] ring-4 ring-forest/[0.08]"
                           : "border-line shadow-[0_2px_6px_-2px_rgb(17_24_39/0.06)] hover:border-forest/45 hover:shadow-[0_12px_26px_-16px_rgb(14_124_20/0.45)]",
                       )}
                     >
+                      {/* the whole bar books this room */}
                       <button
                         type="button"
-                        onClick={() => setActiveId(b.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-full text-left outline-none focus-visible:ring-2 focus-visible:ring-forest/40 sm:gap-4"
+                        onClick={() => onBook(b.id)}
+                        onFocus={() => setActiveId(b.id)}
+                        aria-label={`Book ${b.name} — ${prettyCapacity(b.capacity)}, ${currency(b.hourlyRate)} per hour`}
+                        aria-current={active ? "true" : undefined}
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-full py-2.5 pr-2.5 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-forest/40 active:scale-[0.99] sm:gap-4"
                       >
                         <span
                           className={cn(
@@ -170,18 +169,15 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                           <span className="text-[20px] font-extrabold tracking-[-0.02em] text-ink tabular-nums sm:text-[22px]">{currency(b.hourlyRate)}</span>
                           <span className="text-[13px] font-semibold text-mute">/hr</span>
                         </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onBook(b.id)}
-                        aria-label={`Book ${b.name}`}
-                        title={`Book ${b.shortName}`}
-                        className={cn(
-                          "grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors duration-300 outline-none focus-visible:ring-2 focus-visible:ring-forest/40",
-                          active ? "bg-forest text-white hover:bg-forest-soft" : "bg-mist text-forest group-hover:bg-tint",
-                        )}
-                      >
-                        <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "grid h-10 w-10 shrink-0 place-items-center rounded-full transition-all duration-300 group-hover:translate-x-0.5",
+                            active ? "bg-forest text-white" : "bg-mist text-forest group-hover:bg-forest group-hover:text-white",
+                          )}
+                        >
+                          <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
+                        </span>
                       </button>
                     </motion.li>
                   );

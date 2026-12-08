@@ -1,6 +1,7 @@
 "use client";
 
 import { Eyebrow } from "@/components/ui/PageHero";
+import PageBanner from "@/components/ui/PageBanner";
 import GamesHero from "./GamesHero";
 import RoomCard from "./RoomCard";
 import Reveal from "@/components/ui/Reveal";
@@ -24,6 +25,13 @@ export default function GamesView() {
 
   return (
     <>
+      <PageBanner
+        title="Play, Practice & Compete"
+        photo={PHOTOS.games}
+        secondary={{ label: "Compare Rooms", onClick: () => document.getElementById("rooms")?.scrollIntoView({ behavior: "smooth" }) }}
+        cta={{ label: content.brand.ctaLabel || "Book Activity", onClick: () => openBooking() }}
+      />
+
       <GamesHero
         title={GAMES_COPY.heroTitle}
         accent={GAMES_COPY.heroAccent}
@@ -49,16 +57,16 @@ export default function GamesView() {
       </section>
 
       {/* Rooms */}
-      <section id="rooms" className="scroll-mt-20 py-24">
+      <section id="rooms" className="scroll-mt-20 py-16 lg:py-20">
         <div className="mx-auto max-w-7xl px-6 sm:px-8">
           <Reveal className="max-w-2xl">
             <Eyebrow>Simulator Rooms</Eyebrow>
             <h2 className="display mt-5 text-4xl text-ink sm:text-5xl">{GAMES_COPY.introTitle}</h2>
           </Reveal>
 
-          <div className="mt-14 space-y-8 lg:space-y-10">
+          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {BAYS.map((room, i) => (
-              <Reveal key={room.id} delay={0.05}>
+              <Reveal key={room.id} delay={i * 0.08} className="h-full">
                 <RoomCard
                   room={room}
                   index={i}
