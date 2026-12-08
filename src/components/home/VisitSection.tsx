@@ -7,7 +7,7 @@ import Button from "@/components/ui/Button";
 import { ChevronDown, Clock, Mail, MapPin, Phone, WhatsApp } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
-import { DAY_NAMES, rangeLabel } from "@/lib/hours";
+import { DAY_SHORT, rangeLabel } from "@/lib/hours";
 import { cn } from "@/lib/format";
 import { whatsappBookingUrl } from "@/services/loungeStorage";
 
@@ -20,10 +20,22 @@ export default function VisitSection() {
   const today = new Date().getDay();
   const wa = whatsappBookingUrl(contact.whatsappNumber);
   const week = [1, 2, 3, 4, 5, 6, 0].map((d) => hours.days.find((x) => x.day === d)).filter(Boolean) as typeof hours.days;
+  // consecutive days with identical hours share one row ("Mon – Fri  10 AM – 11 PM")
+  const groups: { label: string; hours: string; closed: boolean; days: number[] }[] = [];
+  for (const d of week) {
+    const h = rangeLabel(d);
+    const last = groups[groups.length - 1];
+    if (last && last.hours === h) last.days.push(d.day);
+    else groups.push({ label: "", hours: h, closed: d.closed, days: [d.day] });
+  }
+  for (const g of groups) {
+    const a = DAY_SHORT[g.days[0]], b = DAY_SHORT[g.days[g.days.length - 1]];
+    g.label = g.days.length === 1 ? a : g.days.length === 7 ? "Every day" : `${a} – ${b}`;
+  }
 
   return (
     <section id="visit" className="relative z-[2] scroll-mt-20 border-t border-line bg-paper py-24 lg:py-28">
-      <div className="mx-auto grid max-w-7xl gap-14 px-6 sm:px-8 lg:grid-cols-12 lg:gap-16">
+      <div className="mx-auto grid max-w-7xl gap-14 px-6 sm:px-8 lg:grid-cols-12 lg:items-stretch lg:gap-16">
         {faq.items.length > 0 && (
           <Reveal className="lg:col-span-7">
             <p className="flex items-center gap-4 text-xs font-semibold tracking-[0.24em] text-[#14532D] uppercase">
@@ -65,18 +77,19 @@ export default function VisitSection() {
         )}
 
         <Reveal delay={0.08} className={faq.items.length > 0 ? "lg:col-span-5" : "lg:col-span-6 lg:col-start-4"}>
-          <div className="overflow-hidden rounded-[28px] bg-forest text-paper shadow-[0_30px_60px_-30px_rgb(15_61_46/0.55)]">
-            <div className="px-8 pt-9 pb-7">
+          {/* stretches to the height of the FAQ column on desktop, so both end together */}
+          <div className="flex h-full flex-col overflow-hidden rounded-[28px] bg-forest text-paper shadow-[0_30px_60px_-30px_rgb(15_61_46/0.55)]">
+            <div className="px-7 pt-6 pb-5">
               <p className="text-[11px] font-semibold tracking-[0.24em] text-gold uppercase">Visit {brand.name}</p>
-              <h3 className="display mt-3 text-3xl">Plan your visit</h3>
-              <ul className="mt-7 space-y-4 text-sm text-white/80">
+              <h3 className="display mt-1.5 text-2xl">Plan your visit</h3>
+              <ul className="mt-4 space-y-2.5 text-sm text-white/80">
                 {ci.address && (
                   <li className="flex gap-3">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                    <span className="whitespace-pre-line">
-                      {ci.address}
-                      <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="mt-1 block text-gold underline underline-offset-4 hover:text-paper">
-                        Get directions
+                    <span>
+                      {ci.addressLine}
+                      <a href={ci.mapHref} target="_blank" rel="noopener noreferrer" className="ml-2 text-[13px] whitespace-nowrap text-gold underline underline-offset-4 hover:text-paper">
+                        Directions
                       </a>
                     </span>
                   </li>
@@ -103,21 +116,27 @@ export default function VisitSection() {
                 )}
               </ul>
             </div>
-            <div className="border-t border-white/10 bg-white/[0.04] px-8 py-6">
+            <div className="flex-1 border-t border-white/10 bg-white/[0.04] px-7 py-4">
               <p className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.2em] text-gold uppercase">
                 <Clock className="h-3.5 w-3.5" /> Opening hours
               </p>
-              <dl className="mt-4 space-y-1.5 text-sm">
-                {week.map((d) => (
-                  <div key={d.day} className={cn("flex justify-between gap-4 rounded-md px-2 py-1", d.day === today && "bg-white/10")}>
-                    <dt className={d.day === today ? "font-semibold text-paper" : "text-white/65"}>{DAY_NAMES[d.day]}</dt>
-                    <dd className={cn("tabular-nums", d.closed ? "text-white/45" : "text-white/85")}>{rangeLabel(d)}</dd>
-                  </div>
-                ))}
+              <dl className="mt-2.5 space-y-0.5 text-sm">
+                {groups.map((g) => {
+                  const isToday = g.days.includes(today);
+                  return (
+                    <div key={g.days.join("-")} className={cn("flex items-center justify-between gap-4 rounded-md px-2 py-1", isToday && "bg-white/10")}>
+                      <dt className={cn("flex items-center gap-2", isToday ? "font-semibold text-paper" : "text-white/65")}>
+                        {g.label}
+                        {isToday && <span className="rounded-full bg-gold/90 px-1.5 py-px text-[10px] font-bold tracking-wide text-forest uppercase">Today</span>}
+                      </dt>
+                      <dd className={cn("tabular-nums", g.closed ? "text-white/45" : "text-white/85")}>{g.hours}</dd>
+                    </div>
+                  );
+                })}
               </dl>
-              {hours.note && <p className="mt-3 text-xs text-white/55">{hours.note}</p>}
+              {hours.note && <p className="mt-2 text-xs text-white/55">{hours.note}</p>}
             </div>
-            <div className="flex flex-col gap-3 px-8 py-7 sm:flex-row">
+            <div className="flex flex-col gap-2.5 px-7 py-5 sm:flex-row">
               <Button variant="light" className="flex-1" onClick={() => openBooking()}>
                 {brand.ctaLabel}
               </Button>

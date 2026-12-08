@@ -19,7 +19,8 @@
   --color-champagne: #f3ead6;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-playfair), ui-serif, Georgia, serif;
+  /* one clean sans-serif family everywhere (headings use the same face as body text, just bolder) */
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-lift: 0 1px 2px rgb(15 61 46 / 0.05), 0 12px 32px -16px rgb(15 61 46 / 0.22);
 }
@@ -60,12 +61,12 @@ body {
   color: var(--color-forest);
 }
 
-/* Editorial display headings */
+/* Display headings — bold, tight sans-serif (same family as body text) */
 .display {
   font-family: var(--font-display);
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.04;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
 }
 
 /* Hairline-underlined form fields */

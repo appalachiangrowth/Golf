@@ -111,7 +111,7 @@ export default function MembershipsView() {
             <Reveal>
               <Eyebrow>Member Benefits</Eyebrow>
               <h2 className="display mt-6 text-4xl text-ink sm:text-5xl">
-                {currency(plan.joiningFee)} <span className="text-forest italic">Joining Fee</span>
+                {currency(plan.joiningFee)} <span className="text-forest">Joining Fee</span>
               </h2>
               <p className="mt-4 text-[17px] text-body">{plan.term}</p>
             </Reveal>

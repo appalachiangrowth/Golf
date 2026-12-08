@@ -205,7 +205,7 @@ export default function LessonBookingForm() {
         <Reveal className="lg:col-span-5 lg:pt-2">
           <Eyebrow>Lesson Inquiry</Eyebrow>
           <h2 className="display mt-4 text-3xl leading-tight text-ink sm:text-4xl lg:text-[2.6rem]">
-            Work with a <span className="text-forest italic">{LESSON_COACH_NAME}</span>
+            Work with a <span className="text-forest">{LESSON_COACH_NAME}</span>
           </h2>
           <p className="mt-4 max-w-md text-base leading-relaxed text-ink/85">
             Choose a lesson or package and a preferred time. Ask about discounted junior rates.

@@ -136,7 +136,7 @@ export default function LoginView() {
           <h2 className="display mt-6 text-6xl text-ink">
             {BRAND.name},
             <br />
-            <span className="text-forest italic">at your pace.</span>
+            <span className="text-forest">at your pace.</span>
           </h2>
           <p className="mt-6 max-w-md text-[17px] leading-relaxed text-body">
             Sign in to see every booking — made on the website or on WhatsApp — and enjoy member pricing applied automatically.

@@ -57,7 +57,7 @@ export default function PageHero({ eyebrow, title, accent, subtext, cta, seconda
           <Eyebrow>{eyebrow}</Eyebrow>
           <h1 className="display mt-6 text-[44px] text-ink sm:text-6xl">
             {title}
-            {accent && <span className="block text-forest italic">{accent}</span>}
+            {accent && <span className="block text-forest">{accent}</span>}
           </h1>
           <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-body">{subtext}</p>
           {(cta || secondary) && (

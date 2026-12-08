@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { DAY_NAMES } from "@/lib/hours";
+import { DAY_NAMES, groupHours } from "@/lib/hours";
 import { DEFAULT_CONTENT } from "@/data/siteDefaults";
 import { businessContact, formatPhoneDisplay } from "@/lib/contact";
-import { ExternalLink, Mail, MapPin, Phone } from "@/components/ui/Icons";
-import { Card, Field, HourSelect, Loading, MediaField, NumberInput, PageIntro, Repeater, SaveBar, SlideshowField, StringList, TextArea, TextInput, Toggle, useContentSections } from "./fields";
+import { Clock, ExternalLink, Mail, MapPin, Phone } from "@/components/ui/Icons";
+import { Card, Field, HourSelect, Loading, NumberInput, PageIntro, Repeater, SaveBar, SlideshowField, StringList, TextArea, TextInput, Toggle, useContentSections } from "./fields";
 
 const SITE = (path: string, label: string) => (
   <Link href={path} target="_blank" className="font-medium text-forest underline underline-offset-4">
@@ -114,129 +114,6 @@ function HeroEditor() {
 }
 
 /* ------------------------------------------------------------------ */
-/* About & highlights                                                  */
-/* ------------------------------------------------------------------ */
-
-function AboutEditor() {
-  const s = useContentSections(["about", "highlights"]);
-  if (!s.data) return <Loading error={s.loadError} />;
-  const a = s.data.about;
-  const hl = s.data.highlights;
-  return (
-    <>
-      <PageIntro title="About & Highlights" text="The “Why choose us” cards and the story section with your key numbers." />
-      <div className="space-y-6">
-        <Card title="Highlights — “Why choose us”">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextInput label="Small label" value={hl.eyebrow} onChange={(v) => s.patch("highlights", { eyebrow: v })} max={80} className="sm:col-span-2" />
-            <TextInput label="Title" value={hl.title} onChange={(v) => s.patch("highlights", { title: v })} max={80} />
-            <TextInput label="Title accent" value={hl.accent} onChange={(v) => s.patch("highlights", { accent: v })} max={80} />
-            <TextArea label="Intro" value={hl.intro} onChange={(v) => s.patch("highlights", { intro: v })} max={400} rows={3} className="sm:col-span-2" />
-          </div>
-          <div className="mt-6">
-            <Repeater
-              items={hl.cards}
-              onChange={(cards) => s.patch("highlights", { cards })}
-              max={6}
-              addLabel="Add card"
-              itemLabel={(c) => c.title || "Untitled card"}
-              blank={() => ({ title: "", text: "", cta: "Learn more", href: "/" })}
-              render={(c, up) => (
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <TextInput label="Title" value={c.title} onChange={(v) => up({ title: v })} max={60} />
-                  <TextInput label="Button label" value={c.cta} onChange={(v) => up({ cta: v })} max={30} />
-                  <TextInput label="Button link" value={c.href} onChange={(v) => up({ href: v })} max={200} placeholder="/games/" />
-                  <TextArea label="Text" value={c.text} onChange={(v) => up({ text: v })} max={400} rows={3} className="sm:col-span-3" />
-                </div>
-              )}
-            />
-          </div>
-        </Card>
-
-        <Card title="About / experience">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <TextInput label="Small label" value={a.eyebrow} onChange={(v) => s.patch("about", { eyebrow: v })} max={80} className="sm:col-span-2" />
-            <TextInput label="Title" value={a.title} onChange={(v) => s.patch("about", { title: v })} max={80} />
-            <TextInput label="Title accent" value={a.accent} onChange={(v) => s.patch("about", { accent: v })} max={80} />
-          </div>
-          <div className="mt-6 space-y-3">
-            <p className="text-[12.5px] font-medium text-ink">Story paragraphs</p>
-            <Repeater
-              items={a.paragraphs.map((text) => ({ text }))}
-              onChange={(v) => s.patch("about", { paragraphs: v.map((x) => x.text) })}
-              max={6}
-              addLabel="Add paragraph"
-              itemLabel={(_, i) => `Paragraph ${i + 1}`}
-              blank={() => ({ text: "" })}
-              render={(p, up) => <TextArea label="Text" value={p.text} onChange={(v) => up({ text: v })} max={1200} rows={4} />}
-            />
-          </div>
-          <div className="mt-6 space-y-3">
-            <p className="text-[12.5px] font-medium text-ink">Key stats</p>
-            <Repeater
-              items={a.stats}
-              onChange={(stats) => s.patch("about", { stats })}
-              max={4}
-              addLabel="Add stat"
-              itemLabel={(st) => `${st.value}${st.suffix} ${st.label}`}
-              blank={() => ({ value: 100, suffix: "+", label: "" })}
-              render={(st, up) => (
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <NumberInput label="Number" value={st.value} onChange={(v) => up({ value: v ?? 0 })} max={10000000} />
-                  <TextInput label="Suffix" value={st.suffix} onChange={(v) => up({ suffix: v })} max={4} placeholder="+" />
-                  <TextInput label="Label" value={st.label} onChange={(v) => up({ label: v })} max={40} />
-                </div>
-              )}
-            />
-          </div>
-          <div className="mt-6">
-            <MediaField label="Section photo" value={a.imageUrl} onChange={(v) => s.patch("about", { imageUrl: v })} hint="Portrait photos (4:5) look best." />
-          </div>
-        </Card>
-      </div>
-      <SaveBar
-        dirty={s.dirty}
-        saving={s.saving}
-        error={s.error}
-        updatedAt={s.updatedAt.about ?? s.updatedAt.highlights}
-        onSave={() => s.save(() => (a.paragraphs.some((p) => !p.trim()) ? "Remove or fill in empty paragraphs" : hl.cards.some((c) => !c.title.trim() || !c.text.trim()) ? "Every highlight card needs a title and text" : null))}
-        onDiscard={s.discard}
-        onDefaults={s.loadDefaults}
-      />
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Games & booking page                                                */
-/* ------------------------------------------------------------------ */
-
-function GamesEditor() {
-  const s = useContentSections(["games"]);
-  if (!s.data) return <Loading error={s.loadError} />;
-  const g = s.data.games;
-  const set = (p: Partial<typeof g>) => s.patch("games", p);
-  return (
-    <>
-      <PageIntro
-        title="Games & Booking"
-        text={<>Copy for the {SITE("/games/", "Games page")} and the footer call-to-action. Room names, prices and features are edited in {SITE("/admin/rooms", "Simulator Rooms & Pricing")}.</>}
-      />
-      <Card>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextInput label="Page headline" value={g.heroTitle} onChange={(v) => set({ heroTitle: v })} max={60} />
-          <TextInput label="Headline accent" value={g.heroAccent} onChange={(v) => set({ heroAccent: v })} max={60} />
-          <TextArea label="Intro" value={g.intro} onChange={(v) => set({ intro: v })} max={500} rows={3} className="sm:col-span-2" />
-          <TextInput label="Rooms section title" value={g.introTitle} onChange={(v) => set({ introTitle: v })} max={80} />
-          <TextInput label="Extra-time note" value={g.extraTime} onChange={(v) => set({ extraTime: v })} max={200} hint="Shown in the info bar and booking window" />
-        </div>
-      </Card>
-      <SaveBar dirty={s.dirty} saving={s.saving} error={s.error} updatedAt={s.updatedAt.games} onSave={() => s.save()} onDiscard={s.discard} onDefaults={s.loadDefaults} />
-    </>
-  );
-}
-
-/* ------------------------------------------------------------------ */
 /* Membership                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -303,15 +180,13 @@ function LessonsEditor() {
   const set = (p: Partial<typeof l>) => s.patch("lessons", p);
   return (
     <>
-      <PageIntro title="Lessons Content & Pricing" text={<>Everything on the {SITE("/lessons/", "Lessons page")}: Game Analysis copy, price groups and the options in the lesson request form.</>} />
+      <PageIntro title="Lessons Content & Pricing" text={<>Everything on the {SITE("/lessons/", "Lessons page")}: headings, price groups and the options in the lesson request form.</>} />
       <div className="space-y-6">
-        <Card title="Game Analysis">
+        {/* Game Analysis copy is no longer edited here — saving keeps the stored values untouched */}
+        <Card title="Page headings">
           <div className="grid gap-5 sm:grid-cols-2">
-            <TextInput label="Page headline accent" value={l.heroAccent} onChange={(v) => set({ heroAccent: v })} max={60} />
-            <TextInput label="Coach title" value={l.coachName} onChange={(v) => set({ coachName: v })} max={60} />
-            <TextInput label="Section title" value={l.analysisTitle} onChange={(v) => set({ analysisTitle: v })} max={80} className="sm:col-span-2" />
-            <TextArea label="Paragraph 1" value={l.analysisP1} onChange={(v) => set({ analysisP1: v })} max={1200} rows={4} className="sm:col-span-2" />
-            <TextArea label="Paragraph 2" value={l.analysisP2} onChange={(v) => set({ analysisP2: v })} max={1200} rows={4} className="sm:col-span-2" />
+            <TextInput label="Page headline accent" value={l.heroAccent} onChange={(v) => set({ heroAccent: v })} max={60} hint="Accent line of the Lessons page hero." />
+            <TextInput label="Coach title" value={l.coachName} onChange={(v) => set({ coachName: v })} max={60} hint="Used in “Work with a …” on the lesson request section." />
           </div>
         </Card>
         <Card title="Price groups" text="Write lines as “10 Hours – $800 – $80 per Hour” (spaced dashes) to show them as a table.">
@@ -513,42 +388,92 @@ function ContactEditor() {
           )}
         </Card>
 
-        <Card title="Opening hours" text="A session must finish by closing time — e.g. close at 11 PM means the last 1-hour booking starts at 10 PM.">
-          <div className="divide-y divide-line rounded-xl border border-line">
-            {order.map((dayNum) => {
-              const d = h.days.find((x) => x.day === dayNum)!;
-              return (
-                <div key={dayNum} className="grid grid-cols-[110px_auto_1fr] items-center gap-4 px-4 py-3 sm:grid-cols-[140px_auto_1fr_1fr]">
-                  <span className="text-sm font-medium text-ink">{DAY_NAMES[dayNum]}</span>
-                  <span className="flex items-center gap-2 text-[12.5px] text-mute">
-                    <Toggle checked={!d.closed} onChange={(open) => setDay(dayNum, { closed: !open })} label={`${DAY_NAMES[dayNum]} open`} />
-                    {d.closed ? "Closed" : "Open"}
-                  </span>
-                  {!d.closed ? (
-                    <>
-                      <HourSelect label={`${DAY_NAMES[dayNum]} opens`} value={d.open} onChange={(v) => setDay(dayNum, { open: v })} max={23} />
-                      <HourSelect label={`${DAY_NAMES[dayNum]} closes`} value={d.close} onChange={(v) => setDay(dayNum, { close: v })} min={1} max={24} />
-                    </>
-                  ) : (
-                    <span className="text-[12.5px] text-mute sm:col-span-2">No bookings this day</span>
-                  )}
-                </div>
-              );
-            })}
+        <Card
+          title="Opening hours"
+          text="Shown in the “Plan your visit” card and the footer, and used for booking: closed days can’t be booked, and a session must finish by closing time (close at 11 PM → the last 1-hour booking starts at 10 PM)."
+        >
+          <div className="overflow-hidden rounded-xl border border-line">
+            <div className="hidden grid-cols-[150px_130px_1fr_1fr_70px] items-center gap-4 bg-[#F8FAFC] px-4 py-2 text-[11px] font-semibold tracking-[0.12em] text-mute uppercase sm:grid">
+              <span>Day</span>
+              <span>Status</span>
+              <span>Opens</span>
+              <span>Closes</span>
+              <span className="text-right">Hours</span>
+            </div>
+            <div className="divide-y divide-line border-t border-line">
+              {order.map((dayNum) => {
+                const d = h.days.find((x) => x.day === dayNum)!;
+                const len = d.close - d.open;
+                return (
+                  <div
+                    key={dayNum}
+                    className={`grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:grid-cols-[150px_130px_1fr_1fr_70px] ${d.closed ? "bg-[#F8FAFC]" : ""}`}
+                  >
+                    <span className="text-sm font-medium text-ink">{DAY_NAMES[dayNum]}</span>
+                    <span className="flex items-center gap-2 text-[12.5px] text-mute">
+                      <Toggle checked={!d.closed} onChange={(open) => setDay(dayNum, { closed: !open })} label={`${DAY_NAMES[dayNum]} open`} />
+                      <span className={d.closed ? "text-mute" : "font-medium text-forest"}>{d.closed ? "Closed" : "Open"}</span>
+                    </span>
+                    {!d.closed ? (
+                      <>
+                        <label className="col-span-2 flex items-center gap-2 sm:col-span-1">
+                          <span className="w-12 shrink-0 text-[12px] text-mute sm:hidden">Opens</span>
+                          {/* the opening time can't be at or after closing time (and vice versa) */}
+                          <HourSelect label={`${DAY_NAMES[dayNum]} opens`} value={d.open} onChange={(v) => setDay(dayNum, { open: v })} max={Math.min(23, d.close - 1)} />
+                        </label>
+                        <label className="col-span-2 flex items-center gap-2 sm:col-span-1">
+                          <span className="w-12 shrink-0 text-[12px] text-mute sm:hidden">Closes</span>
+                          <HourSelect label={`${DAY_NAMES[dayNum]} closes`} value={d.close} onChange={(v) => setDay(dayNum, { close: v })} min={d.open + 1} max={24} />
+                        </label>
+                        <span className="hidden text-right text-[12.5px] text-mute tabular-nums sm:block">{len} h</span>
+                      </>
+                    ) : (
+                      <span className="col-span-2 text-[12.5px] text-mute sm:col-span-3">No bookings this day</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <button
-              type="button"
-              className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] text-body hover:border-forest"
-              onClick={() => {
-                const mon = h.days.find((d) => d.day === 1)!;
-                s.patch("hours", { days: h.days.map((d) => ({ ...d, open: mon.open, close: mon.close, closed: mon.closed })) });
-              }}
-            >
-              Copy Monday to all days
-            </button>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-[12px] text-mute">Quick fill:</span>
+            {[
+              { label: "Monday → weekdays", from: 1, to: [2, 3, 4, 5] },
+              { label: "Saturday → Sunday", from: 6, to: [0] },
+              { label: "Monday → every day", from: 1, to: [0, 2, 3, 4, 5, 6] },
+            ].map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                className="rounded-full border border-line px-3.5 py-1.5 text-[12.5px] text-body transition hover:border-forest hover:text-ink"
+                onClick={() => {
+                  const src = h.days.find((d) => d.day === q.from)!;
+                  s.patch("hours", { days: h.days.map((d) => (q.to.includes(d.day) ? { ...d, open: src.open, close: src.close, closed: src.closed } : d)) });
+                }}
+              >
+                {q.label}
+              </button>
+            ))}
           </div>
-          <TextInput label="Hours note (optional)" value={h.note} onChange={(v) => s.patch("hours", { note: v })} max={200} placeholder="e.g. Holiday hours may vary" className="mt-5" />
+
+          <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_280px]">
+            <TextInput label="Hours note (optional)" value={h.note} onChange={(v) => s.patch("hours", { note: v })} max={200} placeholder="e.g. Holiday hours may vary" />
+            <div className="rounded-xl bg-forest px-4 py-3.5 text-paper">
+              <p className="flex items-center gap-1.5 text-[10.5px] font-semibold tracking-[0.18em] text-gold uppercase">
+                <Clock className="h-3.5 w-3.5" /> Preview on the website
+              </p>
+              <dl className="mt-2 space-y-1 text-[13px]">
+                {groupHours(h.days).map((g) => (
+                  <div key={g.label} className="flex justify-between gap-3">
+                    <dt className="text-white/65">{g.label}</dt>
+                    <dd className="text-white/90 tabular-nums">{g.hours}</dd>
+                  </div>
+                ))}
+              </dl>
+              {h.note && <p className="mt-1.5 text-[11.5px] text-white/55">{h.note}</p>}
+            </div>
+          </div>
         </Card>
 
         <Card title="Social links" text="Leave empty to hide.">
@@ -559,12 +484,6 @@ function ContactEditor() {
           </div>
         </Card>
 
-        <Card title="Newsletter (footer)">
-          <div className="grid gap-5">
-            <TextInput label="Title" value={c.newsletterTitle} onChange={(v) => setC({ newsletterTitle: v })} max={160} />
-            <TextInput label="Text" value={c.newsletterText} onChange={(v) => setC({ newsletterText: v })} max={300} />
-          </div>
-        </Card>
       </div>
       <SaveBar dirty={s.dirty} saving={s.saving} error={s.error} updatedAt={s.updatedAt.hours ?? s.updatedAt.contact} onSave={() => s.save(validate)} onDiscard={s.discard} onDefaults={s.loadDefaults} />
     </>
@@ -625,8 +544,6 @@ function FaqEditor() {
 const EDITORS: Record<string, () => React.ReactElement> = {
   brand: BrandEditor,
   hero: HeroEditor,
-  about: AboutEditor,
-  games: GamesEditor,
   membership: MembershipEditor,
   lessons: LessonsEditor,
   contact: ContactEditor,

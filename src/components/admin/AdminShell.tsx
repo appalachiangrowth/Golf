@@ -14,7 +14,6 @@ import {
   FileText,
   Flag,
   Grid,
-  Layers,
   LogOut,
   Menu,
   Message,
@@ -87,8 +86,6 @@ const NAV: { group: string; items: NavItem[] }[] = [
     group: "Website Content",
     items: [
       { href: "/admin/content/hero", label: "Home Hero", Icon: Sparkle },
-      { href: "/admin/content/about", label: "About & Highlights", Icon: FileText },
-      { href: "/admin/content/games", label: "Games & Booking", Icon: Layers },
       { href: "/admin/content/membership", label: "Membership Content", Icon: Crown },
       { href: "/admin/content/lessons", label: "Lessons Content", Icon: FileText },
       { href: "/admin/content/contact", label: "Contact & Hours", Icon: Calendar },

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
 import { LoungeProvider } from "@/context/LoungeContext";
@@ -14,14 +14,6 @@ import MyBookingsDrawer from "@/components/booking/MyBookingsDrawer";
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
-  display: "swap",
-});
-
-const playfair = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
-  variable: "--font-playfair",
   display: "swap",
 });
 
@@ -77,7 +69,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const site = await fetchSiteData();
   const jsonLd = businessJsonLd(site.content, process.env.NEXT_PUBLIC_SITE_URL ?? "");
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="en" className={inter.variable}>
       <body className="min-h-dvh antialiased">
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
         <SiteProvider value={site}>

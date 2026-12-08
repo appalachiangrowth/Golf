@@ -45,7 +45,7 @@ export default function Dashboard() {
         <div>
           <p className="text-[11px] font-semibold tracking-[0.24em] text-brass uppercase">{formatDateLong(today)}</p>
           <h2 className="display mt-2 text-[40px] leading-tight text-ink">
-            {greeting}, <span className="text-forest italic">{user?.firstName}</span>
+            {greeting}, <span className="text-forest">{user?.firstName}</span>
           </h2>
         </div>
         <Link href="/admin/walk-in" className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-2.5 text-sm font-medium text-white hover:bg-forest-soft">
