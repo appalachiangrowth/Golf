@@ -3,11 +3,11 @@
 An interactive, 3D marketing + booking site for Salem Golf Zone indoor golf simulators.
 Built with **Next.js 15 (App Router)**, **TypeScript**, **Tailwind CSS v4**, **Framer Motion** and **Three.js / React Three Fiber**.
 Bookings, memberships and lesson requests are stored in PostgreSQL by the **Salem Golf Zone API**
-(NestJS, in `../Golf-Backend`). That same API also runs the WhatsApp booking assistant.
+(NestJS, in the `Golf-Backend` folder inside this repo). That same API also runs the WhatsApp booking assistant.
 
 ## Quick start
 
-Requires **Node.js 18.18+** (Node 20 or 22 recommended). Start the API first (see `../Golf-Backend/README.md`), then:
+Requires **Node.js 18.18+** (Node 20 or 22 recommended). Start the API first (see `Golf-Backend/README.md`), then:
 
 ```bash
 npm install
@@ -34,7 +34,17 @@ npm run build      # NEXT_PUBLIC_* values are baked in here
 npm start          # next start on :3000
 ```
 
-`../Golf-Backend/ecosystem.config.js` starts both the API and this site under PM2.
+`Golf-Backend/ecosystem.config.js` starts both the API and this site under PM2.
+
+## Repository layout
+
+```
+Golf/                 ← Next.js website (this folder)
+  src/ public/ …
+  Golf-Backend/       ← NestJS + Prisma API and WhatsApp bot (own package.json, .env, build)
+```
+
+Run `npm install` in each folder. The website's `tsconfig.json` and ESLint config exclude `Golf-Backend/`, so each project builds on its own.
 
 ## Live content (CMS)
 
@@ -63,7 +73,7 @@ All copy, prices, rooms, opening hours, FAQ and policies come from the API.
   - **Memberships**: activate and cancel
   - **Lesson Inquiries**: new or contacted
   - **Users & Roles**: create users or admins, promote or demote, reset passwords
-- The first admin comes from `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `../Golf-Backend/.env` (run `npx prisma db seed`).
+- The first admin comes from `ADMIN_USERNAME` / `ADMIN_EMAIL` / `ADMIN_PASSWORD` in `Golf-Backend/.env` (run `npx prisma db seed`).
 
 ## How web and WhatsApp stay in sync
 

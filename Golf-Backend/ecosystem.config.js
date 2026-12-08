@@ -1,11 +1,11 @@
 /**
  * PM2 process file — runs the API and the Next.js website side by side.
  *
- *   cd Golf-Backend && npm ci && npx prisma migrate deploy && npx prisma db seed && npm run build
- *   cd ../Golf && npm ci && npm run build
- *   cd ../Golf-Backend && pm2 start ecosystem.config.js && pm2 save
+ *   cd Golf/Golf-Backend && npm ci && npx prisma migrate deploy && npx prisma db seed && npm run build
+ *   cd .. && npm ci && npm run build
+ *   cd Golf-Backend && pm2 start ecosystem.config.js && pm2 save
  *
- * Assumes both folders sit next to each other (…/Golf and …/Golf-Backend).
+ * Monorepo layout: the API lives in Golf/Golf-Backend, the website is its parent folder (Golf).
  */
 module.exports = {
   apps: [
@@ -21,7 +21,7 @@ module.exports = {
     },
     {
       name: 'salemgolfzone-web',
-      cwd: require('path').join(__dirname, '..', 'Golf'),
+      cwd: require('path').join(__dirname, '..'), // the Next.js site (Golf/)
       script: 'node_modules/next/dist/bin/next',
       args: 'start -p 3000',
       env: { NODE_ENV: 'production' },

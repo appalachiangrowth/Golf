@@ -10,7 +10,8 @@ const compat = new FlatCompat({ baseDirectory: __dirname });
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
-    ignores: ["node_modules/**", ".next/**", "out/**", "next-env.d.ts"],
+    // Golf-Backend is the NestJS API (own tsconfig, lint and build) — keep it out of the Next.js checks.
+    ignores: ["node_modules/**", ".next/**", "out/**", "next-env.d.ts", "Golf-Backend/**"],
   },
 ];
 

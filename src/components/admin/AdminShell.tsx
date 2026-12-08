@@ -78,6 +78,12 @@ const NAV: { group: string; items: NavItem[] }[] = [
   },
   { group: "Venue", items: [{ href: "/admin/rooms", label: "Simulator Rooms & Pricing", Icon: Flag }] },
   {
+    group: "Members & Lessons",
+    items: [
+      { href: "/admin/memberships", label: "Memberships", Icon: Crown },
+      { href: "/admin/lessons", label: "Lesson Inquiries", Icon: ClipboardCheck },
+    ],
+  },  {
     group: "Website Content",
     items: [
       { href: "/admin/content/hero", label: "Home Hero", Icon: Sparkle },
@@ -90,13 +96,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
       { href: "/admin/content/brand", label: "Brand & SEO", Icon: Sparkle },
     ],
   },
-  {
-    group: "Members & Lessons",
-    items: [
-      { href: "/admin/memberships", label: "Memberships", Icon: Crown },
-      { href: "/admin/lessons", label: "Lesson Inquiries", Icon: ClipboardCheck },
-    ],
-  },
+
   {
     group: "Settings",
     items: [

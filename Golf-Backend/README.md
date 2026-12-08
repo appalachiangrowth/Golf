@@ -1,6 +1,6 @@
 # Salem Golf Zone — API
 
-NestJS + Prisma + PostgreSQL backend for the Salem Golf Zone website (`../Golf`) and the WhatsApp booking assistant (Meta WhatsApp Cloud API, Graph API v21.0).
+NestJS + Prisma + PostgreSQL backend for the Salem Golf Zone website (the parent `Golf` folder — this API lives in `Golf/Golf-Backend`) and the WhatsApp booking assistant (Meta WhatsApp Cloud API, Graph API v21.0).
 
 - Web and WhatsApp bookings share one database and one pricing engine. The guest's **WhatsApp number** links their bookings and membership across both.
 - Double-booking is impossible. Each booking is created inside a PostgreSQL transaction that holds an advisory lock for that room and date. If two guests reach for the same hour at once, one gets `409 Conflict`.
@@ -21,7 +21,7 @@ docker run -d --name salemgolfzone-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_
 Then:
 
 ```bash
-cd Golf-Backend
+cd Golf/Golf-Backend
 npm install
 cp .env.example .env            # Windows PowerShell: copy .env.example .env
 # edit .env → DATABASE_URL, BUSINESS_TIMEZONE, JWT_SECRET, ADMIN_USERNAME/EMAIL/PASSWORD
@@ -34,7 +34,7 @@ npm run start:dev                    # http://localhost:4000/api
 
 Check that it's running: `http://localhost:4000/api/health` and `http://localhost:4000/api/rooms`.
 
-Then start the website (`../Golf`). Set `NEXT_PUBLIC_API_URL=http://localhost:4000/api` in `Golf/.env.local` and run `npm run dev`.
+Then start the website from the parent folder (`cd ..`). Set `NEXT_PUBLIC_API_URL=http://localhost:4000/api` in `Golf/.env.local` and run `npm run dev`.
 
 Sign in at `http://localhost:3000/login` with `ADMIN_USERNAME` (or `ADMIN_EMAIL`) and `ADMIN_PASSWORD`, then choose **Sign in to Admin Panel**.
 
@@ -213,19 +213,19 @@ Example body for *booking_confirmed*:
 
 ```bash
 # API
-cd Golf-Backend
+cd Golf/Golf-Backend
 npm ci
 npx prisma migrate deploy
 npx prisma db seed
 npm run build
 
-# Website
-cd ../Golf
+# Website (parent folder)
+cd ..
 npm ci
 npm run build          # needs NEXT_PUBLIC_API_URL set at build time
 
 # Both processes
-cd ../Golf-Backend
+cd Golf-Backend
 pm2 start ecosystem.config.js
 pm2 save
 pm2 startup
