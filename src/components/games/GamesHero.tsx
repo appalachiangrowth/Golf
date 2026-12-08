@@ -95,12 +95,6 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
                 <path d={BLOB} />
               </clipPath>
             </svg>
-            {/* green sweeps behind the frame */}
-            <svg aria-hidden viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute -inset-[4%] h-[108%] w-[108%] overflow-visible">
-              <path d="M18 3C40 -4 82 -3 95 2C104 6 104 18 103 34" fill="none" stroke="#13961B" strokeOpacity="0.35" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-              <path d="M104 22C108 50 106 82 96 98" fill="none" stroke="#0E7C14" strokeWidth="14" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-              <path d="M101 10C106 40 106 75 99 96" fill="none" stroke="#13961B" strokeOpacity="0.4" strokeWidth="4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-            </svg>
             <div className="absolute inset-0" style={{ clipPath: `url(#blob-${uid})` }}>
               <div className="absolute inset-0 bg-white" />
               <div className="absolute inset-[5px]" style={{ clipPath: `url(#blob-${uid})` }}>

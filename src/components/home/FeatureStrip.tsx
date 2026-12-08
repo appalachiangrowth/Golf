@@ -5,7 +5,7 @@ import Reveal from "@/components/ui/Reveal";
 import Photo from "@/components/ui/Photo";
 import { ArrowRight, Calendar, Chart, Crown } from "@/components/ui/Icons";
 import { useSite } from "@/context/SiteContext";
-import { PHOTOS, type PhotoDef } from "@/data/media";
+import type { PhotoDef } from "@/data/media";
 import { cn } from "@/lib/format";
 
 const CARD_META: {
@@ -14,9 +14,9 @@ const CARD_META: {
   outline?: boolean;
   memberCard?: boolean;
 }[] = [
-  { Icon: Calendar, photo: PHOTOS.homeHero },
-  { Icon: Chart, photo: PHOTOS.analysis, outline: true },
-  { Icon: Crown, photo: PHOTOS.room1, memberCard: true },
+  { Icon: Calendar, photo: { id: "", src: "/images/highlight-game-on.jpg", alt: "Golfer swinging in a simulator room with shot stats on the screen", position: "30% 40%" } },
+  { Icon: Chart, photo: { id: "", src: "/images/highlight-master-swing.jpg", alt: "Coach adjusting a golfer's swing in front of the simulator", position: "42% 35%" }, outline: true },
+  { Icon: Crown, photo: { id: "", src: "/images/highlight-member.jpg", alt: "Member sign on a table in the simulator lounge", position: "22% 82%" } },
 ];
 
 /** Small tilted member card layered over the third photo. */

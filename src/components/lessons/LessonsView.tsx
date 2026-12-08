@@ -1,6 +1,6 @@
 "use client";
 
-import { Eyebrow } from "@/components/ui/PageHero";
+import PageHero, { Eyebrow, TextLink } from "@/components/ui/PageHero";
 import PageBanner from "@/components/ui/PageBanner";
 import { useLounge } from "@/context/LoungeContext";
 import Reveal from "@/components/ui/Reveal";
@@ -26,6 +26,17 @@ export default function LessonsView() {
         photo={PHOTOS.lessonsHero}
         secondary={{ label: "View Pricing", onClick: () => scrollTo("pricing") }}
         cta={{ label: BRAND.ctaLabel || "Book Activity", onClick: () => openBooking() }}
+      />
+
+      <PageHero
+        eyebrow="Lessons"
+        title="Improve Your Game"
+        accent={LESSONS_COPY.heroAccent}
+        subtext="A PGA Professional will break down your game from tee to green to help diagnose areas that need improvement."
+        cta={{ label: BRAND.ctaLabel, onClick: () => scrollTo("book-lesson") }}
+        secondary={<TextLink onClick={() => scrollTo("pricing")}>View pricing</TextLink>}
+        photo={PHOTOS.lessonsHero}
+        headingLevel={2}
       />
 
       {/* Game Analysis */}

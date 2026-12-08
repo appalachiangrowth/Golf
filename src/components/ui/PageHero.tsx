@@ -35,11 +35,14 @@ interface PageHeroProps {
   photo?: PhotoDef;
   /** replaces the photo with custom content */
   aside?: React.ReactNode;
+  /** use 2 when a PageBanner above already provides the page's h1 */
+  headingLevel?: 1 | 2;
 }
 
 /** Editorial page header: copy on the left, a framed photograph on the right. */
-export default function PageHero({ eyebrow, title, accent, subtext, cta, secondary, photo, aside }: PageHeroProps) {
+export default function PageHero({ eyebrow, title, accent, subtext, cta, secondary, photo, aside, headingLevel = 1 }: PageHeroProps) {
   const hasVisual = !!(photo || aside);
+  const Heading = headingLevel === 2 ? "h2" : "h1";
   return (
     <section className="border-b border-line">
       <div
@@ -55,10 +58,10 @@ export default function PageHero({ eyebrow, title, accent, subtext, cta, seconda
           className={cn(hasVisual ? "lg:col-span-6" : "max-w-3xl")}
         >
           <Eyebrow>{eyebrow}</Eyebrow>
-          <h1 className="display mt-6 text-[44px] text-ink sm:text-6xl">
+          <Heading className="display mt-6 text-[44px] text-ink sm:text-6xl">
             {title}
             {accent && <span className="block text-forest">{accent}</span>}
-          </h1>
+          </Heading>
           <p className="mt-6 max-w-lg text-[17px] leading-relaxed text-body">{subtext}</p>
           {(cta || secondary) && (
             <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
