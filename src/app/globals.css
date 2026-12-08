@@ -94,3 +94,66 @@ body {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* ------------------------------------------------------------------
+   Interaction polish (GPU-friendly: transform, opacity, shadow only)
+   ------------------------------------------------------------------ */
+
+/* Cards & surfaces: smooth lift, green edge and soft green shadow on hover */
+.card-lift {
+  transition:
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 300ms ease-out,
+    border-color 300ms ease-out;
+}
+@media (hover: hover) {
+  .card-lift:hover {
+    transform: translateY(-4px);
+    border-color: rgb(14 124 20 / 0.45);
+    box-shadow: 0 18px 40px -18px rgb(14 124 20 / 0.38);
+  }
+}
+
+/* Links: an underline that draws in from the left */
+.link-underline {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1.5px;
+  padding-bottom: 2px;
+  transition:
+    background-size 300ms ease-out,
+    color 300ms ease-out;
+}
+.link-underline:hover,
+.link-underline:focus-visible {
+  background-size: 100% 1.5px;
+}
+
+/* Buttons: tactile press */
+.press {
+  transition:
+    transform 200ms ease-out,
+    background-color 300ms ease-out,
+    color 300ms ease-out,
+    box-shadow 300ms ease-out,
+    border-color 300ms ease-out;
+}
+.press:active {
+  transform: scale(0.98);
+}
+
+/* Respect "reduce motion": keep things instant and still */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .card-lift:hover {
+    transform: none;
+  }
+}

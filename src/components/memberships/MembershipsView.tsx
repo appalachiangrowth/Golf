@@ -116,13 +116,15 @@ export default function MembershipsView() {
               <p className="mt-4 text-[17px] text-body">{plan.term}</p>
             </Reveal>
 
-            <div className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2">
+            <div className="mt-12 grid gap-4 sm:grid-cols-2">
               {MEMBERSHIP_BENEFITS.map((b, i) => {
                 const Icon = BENEFIT_ICONS[i] ?? Crown;
                 return (
-                  <Reveal key={b.title} delay={i * 0.06} className="bg-paper">
-                    <div className="h-full p-8">
-                      <Icon className="h-5 w-5 text-forest" />
+                  <Reveal key={b.title} delay={i * 0.06}>
+                    <div className="card-lift group h-full rounded-2xl border border-line bg-paper p-8">
+                      <span className="grid h-11 w-11 place-items-center rounded-full bg-tint text-forest transition-transform duration-300 group-hover:scale-110">
+                        <Icon className="h-5 w-5" />
+                      </span>
                       <h3 className="display mt-6 text-2xl text-ink">{b.title}</h3>
                       <p className="mt-4 text-[15px] leading-relaxed text-body">{b.text}</p>
                     </div>

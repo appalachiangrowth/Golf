@@ -60,7 +60,7 @@ export default function GamesView() {
           <div className="mt-14 grid gap-6 lg:grid-cols-3">
             {BAYS.map((room, i) => (
               <Reveal key={room.id} delay={i * 0.07}>
-                <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-paper transition-shadow duration-300 hover:shadow-lift">
+                <article className="group flex h-full flex-col overflow-hidden card-lift rounded-2xl border border-line bg-paper">
                   <div className="overflow-hidden">
                     <Photo
                       photo={{ ...ROOM_PHOTOS[i % ROOM_PHOTOS.length], src: room.imageUrl }}

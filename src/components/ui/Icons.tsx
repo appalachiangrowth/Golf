@@ -19,8 +19,9 @@ function Base({ children, ...props }: IconProps) {
   );
 }
 
-export const ArrowRight = (p: IconProps) => (
-  <Base {...p}>
+/** Slides right when a parent with the `group` class is hovered. */
+export const ArrowRight = ({ className, ...p }: IconProps) => (
+  <Base {...p} className={`transition-transform duration-300 ease-out group-hover:translate-x-1 ${className ?? ""}`}>
     <path d="M5 12h14M13 6l6 6-6 6" />
   </Base>
 );

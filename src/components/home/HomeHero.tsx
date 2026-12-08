@@ -75,7 +75,7 @@ export default function HomeHero({ onBook }: { onBook: () => void }) {
   const hero = content.hero;
   const pills = hero.pills.map((label, i) => ({ Icon: PILL_ICONS[i % PILL_ICONS.length], label: fill(label) }));
 
-  // z-[3] keeps the ambient golf-ball layer (z-[1]) out of the hero
+  // z-[3] keeps the hero above the page sections that follow
   return (
     <section className="relative z-[3] flex min-h-[90vh] flex-col overflow-hidden bg-[#111827]">
       {/* background: photo slideshow */}

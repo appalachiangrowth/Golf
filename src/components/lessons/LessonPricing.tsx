@@ -23,7 +23,7 @@ function splitPrice(line: string): { price: string; unit: string; note?: string 
 function Card({ index, title, children, className }: { index: number; title: string; children: React.ReactNode; className?: string }) {
   return (
     <Reveal delay={index * 0.06} className={className}>
-      <article className="flex h-full flex-col rounded-2xl border border-line bg-paper p-8 sm:p-10">
+      <article className="card-lift group flex h-full flex-col rounded-2xl border border-line bg-paper p-8 sm:p-10">
         <div className="flex items-baseline justify-between">
           <h3 className="display text-[28px] text-ink">{title}</h3>
           <span className="text-xs tabular-nums text-mute">0{index + 1}</span>

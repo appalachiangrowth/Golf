@@ -78,9 +78,9 @@ function ColumnTitle({ children }: { children: React.ReactNode }) {
 }
 
 const circleBtn =
-  "grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/[0.04] text-white transition-colors duration-300 hover:border-white hover:bg-white hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
+  "grid h-8 w-8 place-items-center rounded-full border border-white/20 bg-white/[0.04] text-white transition-[background-color,border-color,color,transform] duration-300 hover:-translate-y-0.5 hover:border-white active:scale-95 hover:bg-white hover:text-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60";
 
-const linkBase = "group inline-flex items-center gap-2 text-[14px] transition-colors";
+const linkBase = "group inline-flex items-center gap-2 text-[14px] transition-colors duration-300";
 const linkCls = `${linkBase} text-white/90 hover:text-paper`;
 const linkDot = <span aria-hidden className="h-1 w-1 rounded-full bg-white/50 transition-colors group-hover:bg-white" />;
 
@@ -182,14 +182,14 @@ export default function Footer() {
                 <li key={l.href}>
                   <Link href={l.href} className={linkCls}>
                     {linkDot}
-                    {l.label}
+                    <span className="link-underline">{l.label}</span>
                   </Link>
                 </li>
               ))}
               <li>
                 <button type="button" onClick={() => openBooking()} className={`${linkBase} font-semibold text-white hover:text-white/90`}>
                   {linkDot}
-                  {brand.ctaLabel || "Book Now"}
+                  <span className="link-underline">{brand.ctaLabel || "Book Now"}</span>
                 </button>
               </li>
             </ul>

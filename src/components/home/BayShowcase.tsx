@@ -111,11 +111,6 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
 
             {/* ---------------- room picker ---------------- */}
             <div className="relative px-5 py-8 sm:px-10 lg:py-11 lg:pr-4 lg:pl-12">
-              {/* faint golf-ball dimple texture */}
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -top-10 right-0 h-56 w-72 opacity-[0.5] [background-image:radial-gradient(circle,rgb(17_24_39/0.06)_2px,transparent_2.5px)] [background-size:14px_14px] [mask-image:radial-gradient(closest-side,black,transparent)]"
-              />
               <h2 id="simulator-rooms-heading" className="display relative text-[2.1rem] leading-[1.05] text-ink sm:text-[2.6rem]">
                 Choose Your
                 <span className="block text-forest">Simulator Room</span>
@@ -131,17 +126,22 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                 {BAYS.map((b, i) => {
                   const active = b.id === room.id;
                   return (
-                    <li
+                    <motion.li
+                      initial={reduce ? false : { opacity: 0, x: -16 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      whileHover={reduce ? undefined : { y: -2 }}
+                      viewport={{ once: true, margin: "-40px" }}
+                      transition={{ duration: 0.5, delay: 0.15 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
                       key={b.id}
                       id={`room-opt-${b.id}`}
                       role="option"
                       aria-selected={active}
                       onMouseEnter={() => setActiveId(b.id)}
                       className={cn(
-                        "group flex items-center gap-3 rounded-full border bg-white py-2.5 pr-2.5 pl-2.5 transition-all duration-300 sm:gap-4",
+                        "group flex items-center gap-3 rounded-full border bg-white py-2.5 pr-2.5 pl-2.5 transition-all duration-300 ease-out sm:gap-4",
                         active
                           ? "border-forest/50 shadow-[0_12px_28px_-14px_rgb(14_124_20/0.55)] ring-4 ring-forest/[0.08]"
-                          : "border-line shadow-[0_2px_6px_-2px_rgb(17_24_39/0.06)] hover:border-forest/30",
+                          : "border-line shadow-[0_2px_6px_-2px_rgb(17_24_39/0.06)] hover:border-forest/45 hover:shadow-[0_12px_26px_-16px_rgb(14_124_20/0.45)]",
                       )}
                     >
                       <button
@@ -151,7 +151,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                       >
                         <span
                           className={cn(
-                            "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-white tabular-nums transition-all duration-300 sm:h-12 sm:w-12",
+                            "grid h-11 w-11 shrink-0 place-items-center rounded-full text-[15px] font-extrabold text-white tabular-nums transition-all duration-300 group-hover:scale-105 sm:h-12 sm:w-12",
                             active ? "bg-gradient-to-br from-emerald to-forest-soft shadow-[0_6px_14px_-4px_rgb(14_124_20/0.6)]" : "bg-forest",
                           )}
                         >
@@ -183,7 +183,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                       >
                         <ChevronRight className="h-5 w-5" strokeWidth={2.2} />
                       </button>
-                    </li>
+                    </motion.li>
                   );
                 })}
               </ul>
@@ -192,7 +192,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                 <button
                   type="button"
                   onClick={() => onBook(room.id)}
-                  className="group inline-flex h-13 items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-emerald to-forest px-7 text-[15px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] transition-all duration-300 outline-none hover:-translate-y-0.5 hover:from-forest hover:to-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
+                  className="group inline-flex h-13 items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-emerald to-forest px-7 text-[15px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] transition-all duration-300 active:scale-[0.98] outline-none hover:-translate-y-0.5 hover:from-forest hover:to-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
                 >
                   <Calendar className="h-[18px] w-[18px]" />
                   Book {room.shortName}
@@ -200,7 +200,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                 </button>
                 <Link
                   href="/games/"
-                  className="inline-flex h-13 items-center justify-center gap-2.5 rounded-full border-2 border-forest/80 bg-white px-7 text-[15px] font-bold text-forest transition-colors duration-300 outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-forest/40"
+                  className="inline-flex h-13 items-center justify-center gap-2.5 rounded-full border-2 border-forest/80 bg-white group px-7 text-[15px] font-bold text-forest transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] outline-none hover:bg-tint focus-visible:ring-2 focus-visible:ring-forest/40"
                 >
                   <Scale className="h-[18px] w-[18px]" />
                   Compare Rooms

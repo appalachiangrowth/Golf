@@ -40,7 +40,7 @@ export default function Button({
       whileTap={{ scale: 0.98 }}
       transition={{ type: "spring", stiffness: 500, damping: 30 }}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.005em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40",
+        "group inline-flex items-center justify-center gap-2 rounded-full font-medium tracking-[-0.005em] transition-[background-color,color,border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-px hover:shadow-[0_10px_22px_-12px_rgb(14_124_20/0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest/30 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40",
         variants[variant],
         sizes[size],
         className,

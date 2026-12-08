@@ -84,11 +84,16 @@ export default function VisitSection() {
                 const isOpen = open === i;
                 const Icon = faqIcon(item.q);
                 return (
-                  <li
+                  <Reveal
+                    as="li"
                     key={`${item.q}-${i}`}
+                    delay={Math.min(i, 6) * 0.06}
+                    y={18}
+                  >
+                  <div
                     className={cn(
-                      "overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow] duration-300",
-                      isOpen ? "border-forest/30 shadow-[0_14px_30px_-18px_rgb(14_124_20/0.45)]" : "border-gray-100 shadow-sm hover:border-forest/20",
+                      "group overflow-hidden rounded-2xl border bg-white transition-[border-color,box-shadow,transform] duration-300 ease-out hover:-translate-y-0.5",
+                      isOpen ? "border-forest/30 shadow-[0_14px_30px_-18px_rgb(14_124_20/0.45)]" : "border-gray-100 shadow-sm hover:border-forest/45 hover:shadow-[0_14px_30px_-18px_rgb(14_124_20/0.4)]",
                     )}
                   >
                     <button
@@ -127,7 +132,8 @@ export default function VisitSection() {
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </li>
+                  </div>
+                  </Reveal>
                 );
               })}
             </ul>

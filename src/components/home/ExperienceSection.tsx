@@ -32,7 +32,7 @@ export default function ExperienceSection() {
             {about.stats.map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-[#0E7C14]/[0.07] bg-white/80 px-6 py-6 shadow-[0_12px_30px_-18px_rgb(10_94_15/0.25)] backdrop-blur-sm"
+                className="card-lift rounded-2xl border border-[#0E7C14]/[0.07] bg-white/80 px-6 py-6 shadow-[0_12px_30px_-18px_rgb(10_94_15/0.25)] backdrop-blur-sm"
               >
                 <dt className="sr-only">{stat.label}</dt>
                 <dd>

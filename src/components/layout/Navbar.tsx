@@ -78,11 +78,20 @@ export default function Navbar() {
                     href={l.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative flex flex-col items-center rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap xl:px-4 font-medium tracking-[-0.005em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/60",
+                      "group relative flex flex-col items-center rounded-full px-3 py-2 text-[13.5px] whitespace-nowrap xl:px-4 font-medium tracking-[-0.005em] outline-none transition-colors duration-300 focus-visible:ring-2 focus-visible:ring-white/60",
                       active ? "font-semibold text-white" : "text-white/90 hover:text-white",
                     )}
                   >
-                    {l.label}
+                    <span className="relative">
+                      {l.label}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute inset-x-0 -bottom-1 h-px origin-left scale-x-0 bg-white/80 transition-transform duration-300 ease-out",
+                          !active && "group-hover:scale-x-100",
+                        )}
+                      />
+                    </span>
                     {active && (
                       <motion.span
                         layoutId="nav-dot"
