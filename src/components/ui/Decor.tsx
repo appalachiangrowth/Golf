@@ -52,8 +52,8 @@ export function FeatureTrio({ variant = "tiles", className }: { variant?: "tiles
           <Reveal as="li" key={label} delay={0.1 + i * 0.08} y={14} className="flex items-center">
             {i > 0 && <span aria-hidden className="mx-8 hidden h-9 w-[2px] rounded-full bg-forest/50 sm:block lg:mx-12" />}
             <span className="group flex items-center gap-3">
-              <Icon className="h-9 w-9 text-forest transition-transform duration-300 group-hover:scale-110" strokeWidth={1.9} />
-              <span className="text-[17px] font-bold text-ink sm:text-[19px]">{label}</span>
+              <Icon className="h-8 w-8 text-forest transition-transform duration-300 group-hover:scale-110" strokeWidth={1.9} />
+              <span className="text-[16px] font-bold text-ink sm:text-[17px]">{label}</span>
             </span>
           </Reveal>
         ))}

@@ -30,41 +30,41 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
   const fairway = unsplashUrl(PHOTOS.fairway.id, 900);
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-b from-paper via-paper to-mist/50 pt-14 pb-32 lg:pt-16 lg:pb-36">
+    <section className="relative overflow-hidden bg-gradient-to-b from-paper via-paper to-mist/50 pt-10 pb-24 lg:pt-12 lg:pb-28">
       <div aria-hidden className="pointer-events-none absolute -top-48 right-[-10%] h-[620px] w-[620px] rounded-full bg-[radial-gradient(circle,rgb(19_150_27/0.10),transparent_65%)]" />
-      <FairwayWaves strong className="h-36 lg:h-44" />
+      <FairwayWaves strong className="h-28 lg:h-32" />
 
-      <div className="relative z-[2] mx-auto grid max-w-7xl items-center gap-12 px-6 sm:px-8 lg:grid-cols-12 lg:gap-6">
+      <div className="relative z-[2] mx-auto grid max-w-6xl items-center gap-10 px-6 sm:px-8 lg:grid-cols-12 lg:gap-6">
         {/* copy */}
         <div className="lg:col-span-6">
           <Reveal>
-            <p className="flex items-center gap-3 text-[13px] font-bold tracking-[0.22em] text-ink uppercase sm:text-[14px]">
-              <Trophy className="h-8 w-8 text-forest" strokeWidth={2.1} />
+            <p className="flex items-center gap-3 text-[12px] font-bold tracking-[0.22em] text-ink uppercase sm:text-[13px]">
+              <Trophy className="h-7 w-7 text-forest" strokeWidth={2.1} />
               Games <span className="text-forest">•</span> Practice <span className="text-forest">•</span> Compete
             </p>
           </Reveal>
           <Reveal delay={0.06}>
-            <h2 className="mt-6 text-[40px] leading-[1.03] font-extrabold tracking-[-0.04em] text-ink sm:text-[50px] lg:text-[52px] xl:text-[56px]">
+            <h2 className="mt-6 text-[34px] leading-[1.04] font-extrabold tracking-[-0.04em] text-ink sm:text-[42px] lg:text-[44px] xl:text-[48px]">
               {title}
               {accent && (
                 <span className="relative block pb-4 text-forest italic">
                   {accent}
-                  <Swoosh className="absolute -bottom-0.5 left-[28%] h-4 w-[58%]" color="#0E7C14" />
+                  <Swoosh className="absolute -bottom-0.5 left-[28%] h-3 w-[58%]" color="#0E7C14" />
                 </span>
               )}
             </h2>
           </Reveal>
           {intro && (
             <Reveal delay={0.12}>
-              <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-body sm:text-[17px]">{intro}</p>
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-body sm:text-[16px]">{intro}</p>
             </Reveal>
           )}
           <Reveal delay={0.18}>
-            <div className="mt-8 flex flex-wrap gap-4">
+            <div className="mt-7 flex flex-wrap gap-3.5">
               <button
                 type="button"
                 onClick={onBook}
-                className="press group inline-flex h-[52px] items-center gap-3 rounded-full bg-forest px-7 text-[16px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] outline-none hover:-translate-y-0.5 hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
+                className="press group inline-flex h-12 items-center gap-2.5 rounded-full bg-forest px-6 text-[15px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] outline-none hover:-translate-y-0.5 hover:bg-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
               >
                 {ctaLabel}
                 <ArrowRight className="h-5 w-5" strokeWidth={2.2} />
@@ -72,7 +72,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
               <button
                 type="button"
                 onClick={onCompare}
-                className="press group inline-flex h-[52px] items-center gap-3 rounded-full border-2 border-forest/80 bg-white px-7 text-[16px] font-bold text-ink outline-none hover:-translate-y-0.5 hover:bg-tint focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
+                className="press group inline-flex h-12 items-center gap-2.5 rounded-full border-2 border-forest/80 bg-white px-6 text-[15px] font-bold text-ink outline-none hover:-translate-y-0.5 hover:bg-tint focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
               >
                 Compare Rooms
                 <ArrowRight className="h-5 w-5 text-forest" strokeWidth={2.2} />
@@ -82,7 +82,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
         </div>
 
         {/* visual */}
-        <div className="relative h-[320px] sm:h-[400px] lg:col-span-6 lg:h-[440px]">
+        <div className="relative h-[280px] sm:h-[340px] lg:col-span-6 lg:h-[370px]">
           {/* framed photo */}
           <motion.div
             initial={reduce ? false : { opacity: 0, x: 40 }}
@@ -154,7 +154,7 @@ export default function GamesHero({ title, accent, intro, ctaLabel, onBook, onCo
       </div>
 
       {/* feature row */}
-      <div className="relative z-[2] mx-auto mt-10 max-w-7xl px-6 sm:px-8 lg:mt-6">
+      <div className="relative z-[2] mx-auto mt-8 max-w-7xl px-6 sm:px-8 lg:mt-4">
         <FeatureTrio variant="inline" />
       </div>
     </section>
