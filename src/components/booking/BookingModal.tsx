@@ -365,26 +365,12 @@ export default function BookingModal() {
                       >
                         <Photo photo={roomPhoto(i, b.imageUrl)} className="mb-2.5 h-24 w-full shrink-0 rounded-xl sm:h-28" sizes="(min-width: 640px) 320px, 50vw" width={700} />
                         <span className={cn("block text-center text-[17px] leading-tight font-bold sm:text-[19px]", active ? "text-forest" : "text-ink")}>{label}</span>
-                        <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 text-[12.5px] text-body sm:text-[14px]">
+                        <span className="mt-1 mb-1 flex flex-wrap items-center justify-center gap-x-1.5 text-[12.5px] text-body sm:text-[14px]">
                           <span className="whitespace-nowrap tabular-nums">
                             <b className="text-ink">{currency(b.hourlyRate)}</b> / hr
                           </span>
                           <span aria-hidden>•</span>
                           <span className="whitespace-nowrap">{b.capacity}</span>
-                        </span>
-                        <span aria-hidden className={cn("my-2.5 block h-px", active ? "bg-forest/25" : "bg-line")} />
-                        <span className="block text-[13.5px] font-semibold text-ink sm:text-[14.5px]">Select Date</span>
-                        <span
-                          className={cn(
-                            "mt-1.5 flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 transition-colors sm:py-3",
-                            active ? "bg-forest text-white" : "bg-mist text-ink",
-                          )}
-                        >
-                          <Calendar className="h-6 w-6" strokeWidth={1.8} />
-                          <span className="text-[12.5px] font-medium sm:text-[13.5px]">{label} Calendar</span>
-                        </span>
-                        <span className={cn("mt-2 block text-center text-[12.5px] sm:text-[13.5px]", active ? "font-semibold text-forest" : "text-body")}>
-                          View available times
                         </span>
                       </button>
                     );
