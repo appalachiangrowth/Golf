@@ -3,7 +3,7 @@
 import Reveal from "@/components/ui/Reveal";
 import { Eyebrow } from "@/components/ui/PageHero";
 import { useSite } from "@/context/SiteContext";
-import { cn } from "@/lib/format";
+import { cn, hideAmounts } from "@/lib/format";
 import { ClubsCrossed, Golfer, Layers, Users } from "@/components/ui/Icons";
 
 type IconC = (p: React.SVGProps<SVGSVGElement>) => React.ReactElement;
@@ -22,11 +22,11 @@ function groupIcon(title: string): IconC {
 const DASH = " – ";
 
 function splitPrice(line: string): { price: string; unit: string; note?: string } | null {
-  // "$100 = 1Hr *Ask about discounted junior rates"
-  const eq = line.match(/^(\$[\d,]+)\s*=\s*(\S+)\s*(\*.*)?$/);
+  // "$ = 1Hr *Ask about discounted junior rates"
+  const eq = line.match(/^(\$)\s*=\s*(\S+)\s*(\*.*)?$/);
   if (eq) return { price: eq[1], unit: eq[2].replace(/Hr$/i, " Hr"), note: eq[3] };
-  // "$80 per Hour per Golfer (2 hour minimum)"
-  const per = line.match(/^(\$[\d,]+)\s+(.*?)\s*(\(.*\))?$/);
+  // "$ per Hour per Golfer (2 hour minimum)"
+  const per = line.match(/^(\$)\s+(.*?)\s*(\(.*\))?$/);
   if (per) return { price: per[1], unit: per[2], note: per[3] };
   return null;
 }
@@ -81,7 +81,7 @@ function TableGroup({ lines }: { lines: string[] }) {
           const best = i === lines.length - 1 && lines.length > 1;
           if (cols.length !== 3) {
             return (
-              <tr key={line} className="border-b border-line last:border-0">
+              <tr key={i} className="border-b border-line last:border-0">
                 <td colSpan={3} className="py-3 text-body">
                   {line}
                 </td>
@@ -89,7 +89,7 @@ function TableGroup({ lines }: { lines: string[] }) {
             );
           }
           return (
-            <tr key={line} className="border-b border-line last:border-0">
+            <tr key={i} className="border-b border-line last:border-0">
               <td className="py-2 text-ink">
                 <span className="whitespace-nowrap">{cols[0]}</span>
                 {best && (
@@ -111,12 +111,12 @@ function TableGroup({ lines }: { lines: string[] }) {
 function ListGroup({ lines }: { lines: string[] }) {
   return (
     <ul>
-      {lines.map((line) => {
+      {lines.map((line, i) => {
         const cols = line.split(DASH);
         const hasPrice = cols.length === 2;
         return (
           <li
-            key={line}
+            key={i}
             className={cn(
               "flex items-baseline justify-between gap-6 text-[14.5px]",
               hasPrice ? "border-b border-line py-2" : "pt-2.5 text-[13.5px] text-body",
@@ -137,9 +137,12 @@ function ListGroup({ lines }: { lines: string[] }) {
   );
 }
 
-/** Price groups edited in Admin → Lessons. Layout adapts to each group's lines. */
+/**
+ * Price groups edited in Admin → Lessons. Layout adapts to each group's lines.
+ * Amounts are hidden on the public page: only the "$" sign is shown.
+ */
 export default function LessonPricing() {
-  const groups = useSite().content.lessons.groups;
+  const groups = useSite().content.lessons.groups.map((g) => ({ ...g, lines: g.lines.map(hideAmounts) }));
   if (!groups.length) return null;
 
   return (

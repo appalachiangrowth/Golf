@@ -10,53 +10,42 @@ export { DEFAULT_CONTENT } from "./siteDefaults";
 
 const EXTRA_TIME = "You will be able to add 30 additional minutes when booking your appointment";
 
-/** Fallback rooms (the live list comes from the database). */
+/**
+ * The public site shows exactly these two rooms at one price. services/content.ts
+ * applies the same values to rooms coming from the API, so change them here.
+ */
+export const PUBLIC_ROOM_SLUGS = ["room-1", "room-2"];
+export const PUBLIC_ROOM = {
+  hourlyRate: 35,
+  peakRate: null,
+  capacity: "2 Players",
+  minPlayers: 1,
+  maxPlayers: 2,
+} satisfies Partial<Bay>;
+
+/** Fallback rooms, used when the API can't be reached. */
 export const DEFAULT_BAYS: Bay[] = [
   {
+    ...PUBLIC_ROOM,
     id: "bay-1",
     slug: "room-1",
     shortName: "Room #1",
     name: "Simulator Room #1",
-    description: "A private bay for focused solo practice and full 18-hole rounds.",
+    description: "A private simulator room for two, with full 18-hole rounds.",
     imageUrl: null,
-    hourlyRate: 45,
-    peakRate: null,
-    capacity: "1 Player",
-    minPlayers: 1,
-    maxPlayers: 1,
-    features: ["1 Player", "18 Hole Game", EXTRA_TIME],
+    features: [PUBLIC_ROOM.capacity, "18 Hole Game", EXTRA_TIME],
     minDuration: 1,
     maxDuration: 3,
   },
   {
+    ...PUBLIC_ROOM,
     id: "bay-2",
     slug: "room-2",
     shortName: "Room #2",
     name: "Simulator Room #2",
-    description: "Room for small groups — friendly competitions, date nights and family rounds.",
+    description: "A private simulator room for two, with full 18-hole rounds.",
     imageUrl: null,
-    hourlyRate: 65,
-    peakRate: null,
-    capacity: "4-6 Players",
-    minPlayers: 4,
-    maxPlayers: 6,
-    features: ["4-6 Players", "18 Hole Game", EXTRA_TIME],
-    minDuration: 1,
-    maxDuration: 3,
-  },
-  {
-    id: "bay-3",
-    slug: "room-3",
-    shortName: "Room #3",
-    name: "Simulator Room #3",
-    description: "Our largest suite for parties, team events and corporate outings.",
-    imageUrl: null,
-    hourlyRate: 85,
-    peakRate: null,
-    capacity: "7-10 Players",
-    minPlayers: 7,
-    maxPlayers: 10,
-    features: ["7-10 Players", "18 Hole Game", EXTRA_TIME],
+    features: [PUBLIC_ROOM.capacity, "18 Hole Game", EXTRA_TIME],
     minDuration: 1,
     maxDuration: 3,
   },

@@ -4,7 +4,7 @@
  * next page load. If the API can't be reached, built-in defaults are used.
  */
 import { cache } from "react";
-import { DEFAULT_BAYS, DEFAULT_CONTENT } from "@/data/lounge";
+import { DEFAULT_BAYS, DEFAULT_CONTENT, PUBLIC_ROOM, PUBLIC_ROOM_SLUGS } from "@/data/lounge";
 import type { SiteContentData } from "@/data/siteDefaults";
 import type { Bay } from "@/types/lounge";
 
@@ -76,6 +76,24 @@ export function toBay(r: ApiRoom): Bay {
   };
 }
 
+/** "1 Player", "4-6 Players" — a capacity written as a room feature */
+const CAPACITY_FEATURE = /^\d+(\s*[-–]\s*\d+)?\s*players?$/i;
+
+/** Only Room #1 and Room #2 are offered on the public site, both at the PUBLIC_ROOM price and capacity. */
+export function publicRooms(rooms: Bay[]): Bay[] {
+  return PUBLIC_ROOM_SLUGS.flatMap((slug, i) => {
+    const room = rooms.find((r) => r.slug === slug);
+    if (!room) return [];
+    return {
+      ...room,
+      ...PUBLIC_ROOM,
+      name: `Simulator Room #${i + 1}`,
+      shortName: `Room #${i + 1}`,
+      features: [PUBLIC_ROOM.capacity, ...room.features.filter((f) => !CAPACITY_FEATURE.test(f.trim()))],
+    };
+  });
+}
+
 function isObj(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === "object" && !Array.isArray(v);
 }
@@ -102,7 +120,7 @@ export const fetchSiteData = cache(async (): Promise<SiteData> => {
     const data = (await res.json()) as { content: unknown; rooms: ApiRoom[] };
     return {
       content: mergeContent(DEFAULT_CONTENT, data.content),
-      rooms: data.rooms.map(toBay),
+      rooms: publicRooms(data.rooms.map(toBay)),
       live: true,
     };
   } catch (err) {

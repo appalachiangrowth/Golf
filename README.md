@@ -93,15 +93,16 @@ All copy, prices, rooms, opening hours, FAQ and policies come from the API.
 | Route | What's on it |
 | --- | --- |
 | `/` | "Elevate Your Game, Shape Your Swing" 3D hero, Game On / Master Your Swing / Become A Member cards, Simulator Room switcher, "Swing into Precision, Play with Passion" section (600+ Happy clients, 250+ Five Star Reviews) |
-| `/lessons/` | Salem Golf Zone Game Analysis, lesson prices (Lessons, Private Packages, Group Lessons, Club-Fittings), 3D swing visual, lesson request form (sent to the API) |
-| `/games/` | "Book Your Slot, Improve Your Game", Simulator Room #1 / #2 / #3 cards, playable Closest to Pin mini game |
+| `/lessons/` | Salem Golf Zone Game Analysis, lesson options with amounts hidden, "$" only (Lessons, Private Packages, Group Lessons, Club-Fittings), 3D swing visual, lesson request form (sent to the API) |
+| `/games/` | "Book Your Slot, Improve Your Game", Simulator Room #1 / #2 cards, playable Closest to Pin mini game |
 | `/memberships/` | $500 Joining Fee one-year membership, Hourly Membership Discount, guest and peak-time benefits, activation modal |
 
 ## Pricing used by the booking engine
 
 All values live in `src/data/lounge.ts`; the math is in `calculatePrice()` in `src/services/loungeStorage.ts`.
 
-- Simulator Room #1 $45 / per hour (1 Player) · Room #2 $65 (4-6 Players) · Room #3 $85 (7-10 Players)
+- Simulator Room #1 and Room #2: $35 / per hour, 2 Players each. Set by `PUBLIC_ROOM` in `src/data/lounge.ts`, which overrides the API rooms on the public site.
+  The API still calculates the price that is charged, so keep the rates in Admin → Simulator Rooms & Pricing the same.
 - Club rental: +$10 per booking (optional)
 - Members ($500 joining fee, one year): **dollars off per hour**: Off Peak $20 · Standard $20 · Peak $15 (never more than the hourly rate)
 - Pricing bands: `STANDARD_START_HOUR` (12 PM) and `PEAK_START_HOUR` (5 PM). These hours are **not** published on the reference site, so confirm them with the client.

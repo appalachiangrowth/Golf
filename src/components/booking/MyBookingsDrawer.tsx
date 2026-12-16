@@ -201,7 +201,7 @@ export default function MyBookingsDrawer() {
                           >
                             <div className="flex items-start justify-between gap-4 py-5">
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-ink">{room?.name}</p>
+                                <p className="text-sm font-medium text-ink">{room?.name ?? `Simulator Room ${b.bayId.replace(/^bay-/, "#")}`}</p>
                                 <p className="mt-0.5 text-sm text-body">
                                   {formatDateLong(b.date)} · {formatHour(b.startHour)} – {formatHour(b.startHour + b.duration)}
                                 </p>

@@ -19,7 +19,7 @@ import {
   normalizePhone,
   saveSession,
 } from "@/services/loungeStorage";
-import { formatDateLong, lessonRef, nextDays } from "@/lib/format";
+import { formatDateLong, hideAmounts, lessonRef, nextDays } from "@/lib/format";
 import type { LessonInquiry } from "@/types/lounge";
 
 
@@ -313,7 +313,7 @@ export default function LessonBookingForm() {
                     <select value={packageId} onChange={(e) => setPackageId(e.target.value)} className={input}>
                       {LESSON_PACKAGES.map((p) => (
                         <option key={p.id} value={p.id}>
-                          {p.name} — {p.price}
+                          {p.name} — {hideAmounts(p.price)}
                         </option>
                       ))}
                     </select>

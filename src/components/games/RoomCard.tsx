@@ -41,7 +41,7 @@ export default function RoomCard({ room, index, photo, onBook }: { room: Bay; in
           <Photo
             photo={photo}
             className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.05]"
-            sizes="(min-width: 1024px) 220px, 50vw"
+            sizes="(min-width: 768px) 300px, 50vw"
             width={800}
           />
         </div>

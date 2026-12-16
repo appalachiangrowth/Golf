@@ -56,16 +56,14 @@ export const PHOTOS = {
 
 /** Room photos for the home "Choose Your Simulator Room" card and the booking window (index = room order). */
 export const ROOM_SIGN_PHOTOS: PhotoDef[] = [
-  { id: "", src: "/images/room-1.jpg", alt: "Room 1 — single-player simulator room", position: "40% 50%" },
-  { id: "", src: "/images/room-2.jpg", alt: "Room 2 — simulator lounge for 4–6 players", position: "62% 50%" },
-  { id: "", src: "/images/room-3.jpg", alt: "Room 3 — simulator lounge for 7–10 players", position: "60% 50%" },
+  { id: "", src: "/images/room-1-2-players.jpg", alt: "Room 1 — simulator room", position: "40% 50%" },
+  { id: "", src: "/images/room-2-2-players.jpg", alt: "Room 2 — simulator room", position: "45% 50%" },
 ];
 
 /** Room photos for the Games page room cards (index = room order). */
 export const ROOM_CARD_PHOTOS: PhotoDef[] = [
   { id: "", src: "/images/simulator-room-1.jpg", alt: "Golfer putting on indoor turf", position: "70% 60%" },
   { id: "", src: "/images/simulator-room-2.jpg", alt: "Bright indoor putting green with a flag", position: "70% 60%" },
-  { id: "", src: "/images/simulator-room-3.jpg", alt: "Simulator bay with a ball teed up in front of the screen", position: "52% 60%" },
 ];
 
 export const ROOM_PHOTOS: Record<string, PhotoDef> = {

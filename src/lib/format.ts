@@ -42,6 +42,11 @@ export function currency(value: number): string {
   });
 }
 
+/** Hides dollar amounts but keeps the sign: "$80 per Hour" → "$ per Hour". */
+export function hideAmounts(text: string): string {
+  return text.replace(/\$\s*\d[\d,]*(\.\d+)?/g, "$$");
+}
+
 export function cn(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(" ");
 }

@@ -64,7 +64,7 @@ export default function GamesView() {
             <h2 className="display mt-5 text-4xl text-ink sm:text-5xl">{GAMES_COPY.introTitle}</h2>
           </Reveal>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:gap-8">
             {BAYS.map((room, i) => (
               <Reveal key={room.id} delay={i * 0.08} className="h-full">
                 <RoomCard

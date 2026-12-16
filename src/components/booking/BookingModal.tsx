@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Photo from "@/components/ui/Photo";
-import { ArrowRight, Calendar, Check, ChevronLeft, ChevronRight, Clock, Gamepad, Golfer, Mail, MapPin, Phone, Tag, User, Users, WhatsApp, X } from "@/components/ui/Icons";
+import { ArrowRight, Calendar, Check, ChevronLeft, ChevronRight, Clock, Gamepad, Golfer, Mail, MapPin, Phone, Tag, User, WhatsApp, X } from "@/components/ui/Icons";
 import { PHOTOS, ROOM_SIGN_PHOTOS } from "@/data/media";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
@@ -346,35 +346,44 @@ export default function BookingModal() {
                 <legend className="w-full">
                   <SectionTitle n={1}>Select a Simulator Room</SectionTitle>
                 </legend>
-                <div className="space-y-2.5">
-                  {BAYS.map((b, i) => {
+                <div className="grid grid-cols-2 gap-3">
+                  {BAYS.map((b) => {
                     const active = bayId === b.id;
+                    const label = b.shortName.replace("#", "");
                     return (
                       <button
                         key={b.id}
+                        type="button"
                         onClick={() => setBayId(b.id)}
                         aria-pressed={active}
                         className={cn(
-                          "press flex w-full items-center gap-3 rounded-2xl border p-2 pr-3.5 text-left sm:gap-4 sm:p-2.5 sm:pr-5 outline-none focus-visible:ring-2 focus-visible:ring-forest/40",
+                          "press flex min-w-0 flex-col rounded-2xl border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-forest/40 sm:p-4",
                           active
-                            ? "border-forest/60 bg-tint/70 shadow-[0_10px_24px_-18px_rgb(14_124_20/0.6)]"
-                            : "border-black/[0.06] bg-white shadow-[0_4px_14px_-10px_rgb(17_24_39/0.25)] hover:border-forest/35",
+                            ? "border-forest bg-tint/70 shadow-[0_10px_24px_-18px_rgb(14_124_20/0.6)] ring-1 ring-forest"
+                            : "border-black/[0.08] bg-white shadow-[0_4px_14px_-10px_rgb(17_24_39/0.25)] hover:border-forest/40",
                         )}
                       >
-                        <span className={cn("ml-1 grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 sm:ml-2 sm:h-6 sm:w-6", active ? "border-forest" : "border-line")}>
-                          {active && <span className="h-2.5 w-2.5 rounded-full bg-forest sm:h-3 sm:w-3" />}
-                        </span>
-                        <Photo photo={roomPhoto(i, b.imageUrl)} className="h-[52px] w-[76px] shrink-0 rounded-lg sm:h-[72px] sm:w-[130px] sm:rounded-xl" sizes="140px" width={400} />
-                        <span className="min-w-0 flex-1">
-                          <span className="block text-[15px] leading-tight font-bold text-ink sm:truncate sm:text-[17px]">{roomTitle(b.name)}</span>
-                          <span className="mt-0.5 flex items-center gap-1.5 text-[13px] whitespace-nowrap text-mute sm:text-[13.5px]">
-                            {b.maxPlayers > 1 ? <Users className="h-4 w-4" /> : <User className="h-4 w-4" />}
-                            {b.capacity}
+                        <span className={cn("block text-center text-[17px] leading-tight font-bold sm:text-[19px]", active ? "text-forest" : "text-ink")}>{label}</span>
+                        <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 text-[12.5px] text-body sm:text-[14px]">
+                          <span className="whitespace-nowrap tabular-nums">
+                            <b className="text-ink">{currency(b.hourlyRate)}</b> / hr
                           </span>
+                          <span aria-hidden>•</span>
+                          <span className="whitespace-nowrap">{b.capacity}</span>
                         </span>
-                        <span className="shrink-0 text-[15px] whitespace-nowrap text-ink tabular-nums sm:text-[19px]">
-                          <b className={active ? "text-forest" : ""}>{currency(b.hourlyRate)}</b>
-                          <span className="text-[12px] text-mute sm:text-[14px]"> / hr</span>
+                        <span aria-hidden className={cn("my-3 block h-px", active ? "bg-forest/25" : "bg-line")} />
+                        <span className="block text-[13.5px] font-semibold text-ink sm:text-[14.5px]">Select Date</span>
+                        <span
+                          className={cn(
+                            "mt-2 flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 transition-colors sm:py-4",
+                            active ? "bg-forest text-white" : "bg-mist text-ink",
+                          )}
+                        >
+                          <Calendar className="h-6 w-6" strokeWidth={1.8} />
+                          <span className="text-[12.5px] font-medium sm:text-[13.5px]">{label} Calendar</span>
+                        </span>
+                        <span className={cn("mt-2.5 block text-center text-[12.5px] sm:text-[13.5px]", active ? "font-semibold text-forest" : "text-body")}>
+                          View available times
                         </span>
                       </button>
                     );
