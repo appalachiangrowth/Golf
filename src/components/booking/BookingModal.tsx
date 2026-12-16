@@ -347,7 +347,7 @@ export default function BookingModal() {
                   <SectionTitle n={1}>Select a Simulator Room</SectionTitle>
                 </legend>
                 <div className="grid grid-cols-2 gap-3">
-                  {BAYS.map((b) => {
+                  {BAYS.map((b, i) => {
                     const active = bayId === b.id;
                     const label = b.shortName.replace("#", "");
                     return (
@@ -357,12 +357,13 @@ export default function BookingModal() {
                         onClick={() => setBayId(b.id)}
                         aria-pressed={active}
                         className={cn(
-                          "press flex min-w-0 flex-col rounded-2xl border p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-forest/40 sm:p-4",
+                          "press flex h-full min-w-0 flex-col rounded-2xl border p-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-forest/40 sm:p-3",
                           active
                             ? "border-forest bg-tint/70 shadow-[0_10px_24px_-18px_rgb(14_124_20/0.6)] ring-1 ring-forest"
                             : "border-black/[0.08] bg-white shadow-[0_4px_14px_-10px_rgb(17_24_39/0.25)] hover:border-forest/40",
                         )}
                       >
+                        <Photo photo={roomPhoto(i, b.imageUrl)} className="mb-2.5 h-24 w-full shrink-0 rounded-xl sm:h-28" sizes="(min-width: 640px) 320px, 50vw" width={700} />
                         <span className={cn("block text-center text-[17px] leading-tight font-bold sm:text-[19px]", active ? "text-forest" : "text-ink")}>{label}</span>
                         <span className="mt-1 flex flex-wrap items-center justify-center gap-x-1.5 text-[12.5px] text-body sm:text-[14px]">
                           <span className="whitespace-nowrap tabular-nums">
@@ -371,18 +372,18 @@ export default function BookingModal() {
                           <span aria-hidden>•</span>
                           <span className="whitespace-nowrap">{b.capacity}</span>
                         </span>
-                        <span aria-hidden className={cn("my-3 block h-px", active ? "bg-forest/25" : "bg-line")} />
+                        <span aria-hidden className={cn("my-2.5 block h-px", active ? "bg-forest/25" : "bg-line")} />
                         <span className="block text-[13.5px] font-semibold text-ink sm:text-[14.5px]">Select Date</span>
                         <span
                           className={cn(
-                            "mt-2 flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 transition-colors sm:py-4",
+                            "mt-1.5 flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 transition-colors sm:py-3",
                             active ? "bg-forest text-white" : "bg-mist text-ink",
                           )}
                         >
                           <Calendar className="h-6 w-6" strokeWidth={1.8} />
                           <span className="text-[12.5px] font-medium sm:text-[13.5px]">{label} Calendar</span>
                         </span>
-                        <span className={cn("mt-2.5 block text-center text-[12.5px] sm:text-[13.5px]", active ? "font-semibold text-forest" : "text-body")}>
+                        <span className={cn("mt-2 block text-center text-[12.5px] sm:text-[13.5px]", active ? "font-semibold text-forest" : "text-body")}>
                           View available times
                         </span>
                       </button>
