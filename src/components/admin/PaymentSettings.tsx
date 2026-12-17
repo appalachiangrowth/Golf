@@ -10,15 +10,41 @@ import { useAdmin } from "./AdminShell";
 import { Card, Field, Loading, PageIntro, TextArea, TextInput, Toggle } from "./fields";
 import { Notice, fmtDateTime, useLoad } from "./ui";
 
-const PROVIDERS: { id: PaymentProviderId; name: string; text: string; soon?: boolean }[] = [
+const PROVIDERS: { id: PaymentProviderId; name: string; text: string }[] = [
   { id: "stripe", name: "Stripe", text: "Cards, Apple Pay, Google Pay" },
+  { id: "square", name: "Square", text: "Cards, Apple Pay, Google Pay" },
+  { id: "paypal", name: "PayPal", text: "PayPal balance, bank or card" },
   { id: "manual", name: "Manual", text: "Zelle or bank transfer" },
-  { id: "square", name: "Square", text: "Save details for later", soon: true },
-  { id: "paypal", name: "PayPal", text: "Save details for later", soon: true },
 ];
 const nameOf = (id: string | null) => PROVIDERS.find((p) => p.id === id)?.name ?? "—";
 const CURRENCIES = ["usd", "cad", "eur", "gbp", "aud"];
-const EVENTS = ["checkout.session.completed", "payment_intent.succeeded", "payment_intent.payment_failed"];
+
+/** How the owner sets up each provider's webhook */
+const WEBHOOKS: Record<Exclude<PaymentProviderId, "manual">, { open: (mode: PaymentMode) => string; events: string[]; finish: string }> = {
+  stripe: {
+    open: (m) => `In Stripe, switch to ${m} mode, then open Developers → Webhooks and add an endpoint.`,
+    events: ["checkout.session.completed", "payment_intent.succeeded", "payment_intent.payment_failed"],
+    finish: "Copy the signing secret (whsec_…) into the form and save. Test and live mode have different secrets.",
+  },
+  square: {
+    open: (m) => `In the Square Developer Console, open your application, switch to ${m === "live" ? "Production" : "Sandbox"}, then open Webhooks → Subscriptions and add a subscription.`,
+    events: ["payment.created", "payment.updated"],
+    finish: "Copy the subscription’s Signature Key into the form and save. Sandbox and Production have different keys.",
+  },
+  paypal: {
+    open: (m) => `In the PayPal Developer Dashboard, switch to ${m === "live" ? "Live" : "Sandbox"}, open your app and add a webhook.`,
+    events: ["CHECKOUT.ORDER.APPROVED", "PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.DENIED"],
+    finish: "Copy the Webhook ID shown in the list into the form and save. Sandbox and Live have different IDs.",
+  },
+};
+
+/** Are the keys needed to contact the provider typed in or already saved? */
+function hasKeys(id: PaymentProviderId, d: Draft, s?: PaymentProviderView) {
+  if (id === "stripe") return !!(d.secretKey || s?.hasSecretKey);
+  if (id === "square") return !!((d.extra.accessToken || s?.extra.accessToken?.isSet) && d.extra.locationId);
+  if (id === "paypal") return !!(d.publishableKey && (d.extra.clientSecret || s?.extra.clientSecret?.isSet));
+  return false;
+}
 
 interface Draft {
   mode: PaymentMode;
@@ -36,7 +62,7 @@ const draftFrom = (p?: PaymentProviderView): Draft => ({
   publishableKey: p?.publishableKey ?? "",
   secretKey: "",
   webhookSecret: "",
-  extra: { locationId: p?.extra.locationId?.value ?? "", instructions: p?.extra.instructions?.value ?? "", accessToken: "", clientSecret: "" },
+  extra: { locationId: p?.extra.locationId?.value ?? "", webhookId: p?.extra.webhookId?.value ?? "", instructions: p?.extra.instructions?.value ?? "", accessToken: "", clientSecret: "" },
 });
 
 function SecretInput({ label, value, onChange, saved, placeholder, hint }: { label: string; value: string; onChange: (v: string) => void; saved: string | null; placeholder: string; hint?: string }) {
@@ -82,18 +108,19 @@ function StatusCard({ view }: { view: PaymentSettingsView }) {
   const active = view.providers.find((p) => p.isEnabled);
   // nothing enabled: describe the settings saved most recently
   const shown = active ?? view.providers[0];
-  const verified = shown?.provider === "stripe" ? shown.lastVerifiedAt : null;
+  const online = !!shown && shown.provider !== "manual";
+  const verified = online ? shown.lastVerifiedAt : null;
   const rows: [string, React.ReactNode][] = [
     ["Active provider", active ? nameOf(active.provider) : "None"],
-    ["Mode", shown && shown.provider !== "manual" ? <ModeBadge key="m" mode={shown.mode} /> : "—"],
+    ["Mode", online ? <ModeBadge key="m" mode={shown.mode} /> : "—"],
     [
       "Connection",
-      shown?.provider !== "stripe" ? (
+      !online ? (
         "—"
       ) : (
         <span key="c" className={cn("inline-flex items-center gap-1.5 font-medium", verified ? "text-forest" : "text-amber-800")}>
           {verified ? <Check className="h-3.5 w-3.5" /> : <X className="h-3.5 w-3.5" />}
-          {verified ? "Verified" : shown.hasSecretKey ? "Not verified" : "No key saved"}
+          {verified ? "Verified" : hasKeys(shown.provider, draftFrom(shown), shown) ? "Not verified" : "No keys saved"}
         </span>
       ),
     ],
@@ -175,7 +202,7 @@ export default function PaymentSettings() {
       settings.setData(next);
       setDrafts((d) => ({ ...d, [provider]: undefined })); // drops typed secrets from memory
       if (next.check) setResult(next.check);
-      toast(next.check && !next.check.ok ? "Saved, but Stripe did not accept the key." : "Payment settings saved.", next.check && !next.check.ok ? "info" : "success");
+      toast(next.check && !next.check.ok ? `Saved, but the ${info.name} check failed.` : "Payment settings saved.", next.check && !next.check.ok ? "info" : "success");
     });
 
   const toggle = (on: boolean) =>
@@ -213,7 +240,7 @@ export default function PaymentSettings() {
                 >
                   <span className="flex items-center justify-between gap-2 text-sm font-semibold text-ink">
                     {p.name}
-                    {view.activeProvider === p.id ? <span className="text-[11px] font-semibold text-forest">On</span> : p.soon && <span className="text-[11px] font-medium text-mute">Coming later</span>}
+                    {view.activeProvider === p.id ? <span className="text-[11px] font-semibold text-forest">On</span> : null}
                   </span>
                   <span className="mt-0.5 block text-[12.5px] text-mute">{p.text}</span>
                 </button>
@@ -234,7 +261,6 @@ export default function PaymentSettings() {
               {saved && !saved.credentialsReadable && view.encryptionReady && (
                 <Notice tone="error">The saved keys can no longer be read because the server’s encryption key changed. Enter every key again and save.</Notice>
               )}
-              {info.soon && <Notice>You can save {info.name} details now, but {info.name} checkout isn’t available yet.</Notice>}
 
               {provider !== "manual" && (
                 <div>
@@ -254,9 +280,9 @@ export default function PaymentSettings() {
                   </div>
                   <div className="mt-3">
                     {draft.mode === "live" ? (
-                      <Notice tone="warn">Live mode charges real cards. Use your live keys, and a webhook signing secret created in live mode.</Notice>
+                      <Notice tone="warn">Live mode charges real money. Use your {provider === "square" ? "Production" : "live"} keys, and a webhook created in {provider === "square" ? "Production" : "live mode"}.</Notice>
                     ) : (
-                      <p className="text-[12px] text-mute">Test mode takes no real money. Only test cards work.</p>
+                      <p className="text-[12px] text-mute">{provider === "stripe" ? "Test mode takes no real money. Only test cards work." : `Test mode uses your ${info.name} Sandbox account and takes no real money.`}</p>
                     )}
                   </div>
                 </div>
@@ -267,29 +293,32 @@ export default function PaymentSettings() {
                   <TextInput label="Publishable key" value={draft.publishableKey} onChange={(v) => set({ publishableKey: v.trim() })} max={300} placeholder={`pk_${draft.mode}_…`} autoComplete="off" hint="Stripe → Developers → API keys" />
                   <SecretInput key={`sk-${saved?.updatedAt}`} label="Secret key" value={draft.secretKey} onChange={(v) => set({ secretKey: v })} saved={saved?.hasSecretKey ? (saved.secretKeyPreview ?? "••••") : null} placeholder={`sk_${draft.mode}_…`} hint="Stripe → Developers → API keys. Never share this key." />
                   <SecretInput key={`wh-${saved?.updatedAt}`} label="Webhook signing secret" value={draft.webhookSecret} onChange={(v) => set({ webhookSecret: v })} saved={saved?.hasWebhookSecret ? (saved.webhookSecretPreview ?? "••••") : null} placeholder="whsec_…" hint="Shown by Stripe after you add the webhook below." />
-                  <Field label="Currency" className="max-w-[200px]">
-                    <select value={draft.currency} onChange={(e) => set({ currency: e.target.value })} className="field">
-                      {CURRENCIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c.toUpperCase()}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
                 </>
               )}
               {provider === "square" && (
                 <>
-                  <TextInput label="Application ID" value={draft.publishableKey} onChange={(v) => set({ publishableKey: v.trim() })} max={300} autoComplete="off" />
-                  <SecretInput key={`sq-${saved?.updatedAt}`} label="Access token" value={draft.extra.accessToken} onChange={(v) => setExtra("accessToken", v)} saved={extraSaved("accessToken")} placeholder="Access token" />
-                  <TextInput label="Location ID" value={draft.extra.locationId} onChange={(v) => setExtra("locationId", v.trim())} max={100} autoComplete="off" />
+                  <SecretInput key={`sq-${saved?.updatedAt}`} label="Access token" value={draft.extra.accessToken} onChange={(v) => setExtra("accessToken", v)} saved={extraSaved("accessToken")} placeholder="EAAA…" hint={`Square Developer Console → your application → Credentials (${draft.mode === "live" ? "Production" : "Sandbox"})`} />
+                  <TextInput label="Location ID" value={draft.extra.locationId} onChange={(v) => setExtra("locationId", v.trim())} max={100} autoComplete="off" hint="Square Developer Console → your application → Locations" />
+                  <SecretInput key={`sw-${saved?.updatedAt}`} label="Webhook signature key" value={draft.webhookSecret} onChange={(v) => set({ webhookSecret: v })} saved={saved?.hasWebhookSecret ? (saved.webhookSecretPreview ?? "••••") : null} placeholder="Signature key" hint="Shown by Square after you add the webhook on this page." />
                 </>
               )}
               {provider === "paypal" && (
                 <>
-                  <TextInput label="Client ID" value={draft.publishableKey} onChange={(v) => set({ publishableKey: v.trim() })} max={300} autoComplete="off" />
-                  <SecretInput key={`pp-${saved?.updatedAt}`} label="Client secret" value={draft.extra.clientSecret} onChange={(v) => setExtra("clientSecret", v)} saved={extraSaved("clientSecret")} placeholder="Client secret" />
+                  <TextInput label="Client ID" value={draft.publishableKey} onChange={(v) => set({ publishableKey: v.trim() })} max={300} autoComplete="off" hint={`PayPal Developer Dashboard → Apps & Credentials (${draft.mode === "live" ? "Live" : "Sandbox"})`} />
+                  <SecretInput key={`pp-${saved?.updatedAt}`} label="Client secret" value={draft.extra.clientSecret} onChange={(v) => setExtra("clientSecret", v)} saved={extraSaved("clientSecret")} placeholder="Client secret" hint="In the same PayPal app, under the Client ID." />
+                  <TextInput label="Webhook ID" value={draft.extra.webhookId} onChange={(v) => setExtra("webhookId", v.trim())} max={100} autoComplete="off" hint="Shown by PayPal after you add the webhook on this page." />
                 </>
+              )}
+              {provider !== "manual" && (
+                <Field label="Currency" className="max-w-[200px]">
+                  <select value={draft.currency} onChange={(e) => set({ currency: e.target.value })} className="field">
+                    {CURRENCIES.map((c) => (
+                      <option key={c} value={c}>
+                        {c.toUpperCase()}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
               )}
               {provider === "manual" && (
                 <TextArea
@@ -311,8 +340,8 @@ export default function PaymentSettings() {
                 <button type="submit" disabled={!!busy || !dirty || !view.encryptionReady} className="rounded-full bg-forest px-6 py-2.5 text-sm font-medium text-white hover:bg-forest-soft disabled:opacity-40">
                   {busy === "save" ? "Saving…" : "Save settings"}
                 </button>
-                {provider === "stripe" && (
-                  <button type="button" onClick={test} disabled={!!busy || (!draft.secretKey && !saved?.hasSecretKey)} className="rounded-full border border-line px-6 py-2.5 text-sm font-medium text-ink hover:border-forest disabled:opacity-40">
+                {provider !== "manual" && (
+                  <button type="button" onClick={test} disabled={!!busy || !hasKeys(provider, draft, saved)} className="rounded-full border border-line px-6 py-2.5 text-sm font-medium text-ink hover:border-forest disabled:opacity-40">
                     {busy === "test" ? "Testing…" : "Test connection"}
                   </button>
                 )}
@@ -327,56 +356,57 @@ export default function PaymentSettings() {
         <div className="space-y-6">
           <StatusCard view={view} />
 
-          {!info.soon && (
-            <Card title={provider === "manual" ? "Show instructions" : "Take online payments"}>
-              <div className="flex items-center justify-between gap-4">
-                <p className="text-sm text-body">
-                  {provider === "manual"
-                    ? "When on, guests see your payment instructions with their booking."
-                    : "When on, guests pay by card before a website booking is confirmed. When off, they book and pay at the venue."}
-                </p>
-                <Toggle
-                  checked={!!saved?.isEnabled}
-                  disabled={!!busy || (!saved?.isEnabled && (!saved || dirty))}
-                  onChange={(on) => (on && provider === "stripe" && saved?.mode === "live" ? setConfirmLive(true) : void toggle(on))}
-                  label={`${info.name} payments`}
-                />
+          <Card title={provider === "manual" ? "Show instructions" : "Take online payments"}>
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-body">
+                {provider === "manual"
+                  ? "When on, guests see your payment instructions with their booking."
+                  : `When on, guests pay with ${info.name} before a website booking is confirmed. When off, they book and pay at the venue.`}
+              </p>
+              <Toggle
+                checked={!!saved?.isEnabled}
+                disabled={!!busy || (!saved?.isEnabled && (!saved || dirty))}
+                onChange={(on) => (on && provider !== "manual" && saved?.mode === "live" ? setConfirmLive(true) : void toggle(on))}
+                label={`${info.name} payments`}
+              />
+            </div>
+            {!saved?.isEnabled && (!saved || dirty) && <p className="mt-3 text-[12px] text-mute">Save your settings first.</p>}
+            {!saved?.isEnabled && view.activeProvider && view.activeProvider !== provider && (
+              <p className="mt-3 text-[12px] text-mute">Only one provider can be on. Turning this on switches {nameOf(view.activeProvider)} off.</p>
+            )}
+            {saved?.isEnabled && provider !== "manual" && saved.mode === "test" && (
+              <div className="mt-4">
+                <Notice tone="warn">Payments are on in test mode: website guests can’t pay with real money.</Notice>
               </div>
-              {!saved?.isEnabled && (!saved || dirty) && <p className="mt-3 text-[12px] text-mute">Save your settings first.</p>}
-              {saved?.isEnabled && provider === "stripe" && saved.mode === "test" && (
-                <div className="mt-4">
-                  <Notice tone="warn">Payments are on in test mode: website guests can’t pay with real cards.</Notice>
-                </div>
-              )}
-            </Card>
-          )}
+            )}
+          </Card>
 
-          {provider === "stripe" && (
-            <Card title="Stripe webhook" text="Stripe uses this address to tell your website that a payment went through.">
+          {provider !== "manual" && (
+            <Card title={`${info.name} webhook`} text={`${info.name} uses this address to tell your website that a payment went through.`}>
               <div className="flex items-center gap-3 rounded-xl border border-line bg-mist/50 p-3">
-                <code className="min-w-0 flex-1 font-mono text-[12px] break-all text-ink select-all">{view.webhookUrl}</code>
+                <code className="min-w-0 flex-1 font-mono text-[12px] break-all text-ink select-all">{view.webhookUrls[provider]}</code>
                 <button
                   type="button"
-                  onClick={() => navigator.clipboard?.writeText(view.webhookUrl).then(() => toast("Copied webhook URL.", "info"))}
+                  onClick={() => navigator.clipboard?.writeText(view.webhookUrls[provider]).then(() => toast("Copied webhook URL.", "info"))}
                   className="shrink-0 rounded-lg border border-line bg-white px-4 py-2 text-[13px] hover:border-forest"
                 >
                   Copy
                 </button>
               </div>
               <ol className="mt-4 list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-body">
-                <li>In Stripe, switch to {draft.mode} mode, then open Developers → Webhooks and add an endpoint.</li>
-                <li>Paste the address above.</li>
+                <li>{WEBHOOKS[provider].open(draft.mode)}</li>
+                <li>Paste the address above exactly as shown.</li>
                 <li>
                   Select these events:
                   <ul className="mt-1.5 space-y-1">
-                    {EVENTS.map((e) => (
+                    {WEBHOOKS[provider].events.map((e) => (
                       <li key={e} className="font-mono text-[12px] break-all text-ink">
                         {e}
                       </li>
                     ))}
                   </ul>
                 </li>
-                <li>Copy the signing secret (whsec_…) into the form and save. Test and live mode have different secrets.</li>
+                <li>{WEBHOOKS[provider].finish}</li>
               </ol>
             </Card>
           )}
@@ -384,7 +414,7 @@ export default function PaymentSettings() {
       </div>
 
       <Modal open={confirmLive} onClose={() => setConfirmLive(false)} title="Turn on live payments?">
-        <p className="text-sm leading-relaxed text-body">Guests will be charged real money on their cards when they book on the website. The money goes to the Stripe account these keys belong to.</p>
+        <p className="text-sm leading-relaxed text-body">Guests will be charged real money when they book on the website. It goes to the {info.name} account these keys belong to.</p>
         <div className="mt-6 flex justify-end gap-2">
           <button type="button" onClick={() => setConfirmLive(false)} className="rounded-full px-5 py-2.5 text-sm text-body hover:bg-mist">
             Cancel

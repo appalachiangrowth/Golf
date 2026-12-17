@@ -144,7 +144,7 @@ export interface PaymentProviderView {
 
 export interface PaymentSettingsView {
   encryptionReady: boolean;
-  webhookUrl: string;
+  webhookUrls: Record<"stripe" | "square" | "paypal", string>;
   activeProvider: PaymentProviderId | null;
   providers: PaymentProviderView[];
 }

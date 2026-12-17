@@ -75,9 +75,13 @@ export class AppConfigService {
     return this.str('PAYMENT_ENCRYPTION_KEY');
   }
 
-  /** Shown in Admin → Payments for the owner to paste into Stripe. */
-  get stripeWebhookUrl(): string {
-    return this.str('STRIPE_WEBHOOK_URL', 'https://salemgolfzone.com/api/webhooks/stripe');
+  /**
+   * Webhook address the owner pastes into Stripe, Square or PayPal. Square signs this exact
+   * address, so it must match what is entered there character for character.
+   */
+  webhookUrl(provider: 'stripe' | 'square' | 'paypal'): string {
+    const base = this.str('PAYMENT_WEBHOOK_BASE_URL', 'https://salemgolfzone.com/api/webhooks').replace(/\/+$/, '');
+    return (provider === 'stripe' && this.str('STRIPE_WEBHOOK_URL')) || `${base}/${provider}`;
   }
 
   /* ---------------- WhatsApp Cloud API ---------------- */

@@ -7,15 +7,17 @@ import { Check, Clock, X } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import { cn, currency, formatDateLong, formatHour } from "@/lib/format";
-import { abandonPayment, fetchPaymentStatus, type PaymentReceipt } from "@/services/loungeStorage";
+import { abandonPayment, fetchPaymentStatus, takeCheckout, type PaymentReceipt } from "@/services/loungeStorage";
 
 const POLLS = 10;
+const UUID = /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/i;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type View = PaymentReceipt["state"] | "checking" | "unknown";
 
 /**
- * Shown when the guest comes back from Stripe (/?payment=success|cancelled&ref=…).
+ * Shown when the guest comes back from Stripe, Square or PayPal (/?payment=success|cancelled&ref=…),
+ * or presses the browser's back button there. Providers may add their own parameters to the address.
  * The result is always read from the API, never from the address bar.
  */
 export default function PaymentReturn() {
@@ -27,10 +29,32 @@ export default function PaymentReturn() {
 
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
-    const kind = q.get("payment");
-    const ref = q.get("ref");
-    if (!ref || (kind !== "success" && kind !== "cancelled")) return;
+    const remembered = takeCheckout();
+    const returned = q.get("payment");
+    const inUrl = returned === "success" || returned === "cancelled" ? UUID.exec(q.get("ref") ?? "")?.[0] : undefined;
+    const ref = inUrl ?? remembered;
+    const kind = inUrl ? returned : "cancelled";
     let alive = true;
+
+    // Back button, page restored from memory: free the slot quietly, the booking window is still open
+    const onShow = (e: PageTransitionEvent) => {
+      const left = e.persisted && takeCheckout();
+      if (!left) return;
+      void abandonPayment(left)
+        .then((r) => {
+          if (!alive || r.state === "cancelled") return;
+          setReceipt(r);
+          setView(r.state);
+          setOpen(true);
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener("pageshow", onShow);
+    const stop = () => {
+      alive = false;
+      window.removeEventListener("pageshow", onShow);
+    };
+    if (!ref) return stop;
 
     void (async () => {
       setOpen(true);
@@ -51,9 +75,7 @@ export default function PaymentReturn() {
       setView(last?.state ?? "unknown");
       if (last?.state === "paid") refresh();
     })();
-    return () => {
-      alive = false;
-    };
+    return stop;
     // run once per page load
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

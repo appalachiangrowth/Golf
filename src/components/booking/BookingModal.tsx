@@ -16,6 +16,7 @@ import {
   errorMessage,
   fetchAvailability,
   fetchPaymentConfig,
+  rememberCheckout,
   fetchQuote,
   getSlotStatus,
   normalizePhone,
@@ -41,6 +42,8 @@ const STEPS = ["Room & Time", "Review", "Confirmed"];
 
 /** "Room #2" → "Simulator Room #2" (names that already say more are left as they are). */
 const roomTitle = (name: string) => (/^room\b/i.test(name) ? `Simulator ${name}` : name);
+
+const PAYMENT_NAMES = { stripe: "Stripe", square: "Square", paypal: "PayPal", manual: "" } as const;
 
 export default function BookingModal() {
   const { bookingOpen, closeBooking, bookingPreset, bookings, membership, session, openDrawer } = useLounge();
@@ -187,7 +190,8 @@ export default function BookingModal() {
   const plan = memberPricing ? sitePlan : undefined;
   const preview = calculatePrice(bay ?? { hourlyRate: 0, peakRate: null }, startHour ?? dayHours?.open ?? 10, duration, !!membership, clubRental, pricing);
   const price = quote ?? preview;
-  const payOnline = payment?.isEnabled === true && payment.provider === "stripe" && price.total > 0;
+  const payOnline = payment?.isEnabled === true && payment.provider !== null && payment.provider !== "manual" && price.total > 0;
+  const payWith = payment?.provider ? PAYMENT_NAMES[payment.provider] : "";
   const manualInstructions = payment?.isEnabled ? payment.manualInstructions : null;
   const whatsappUrl = whatsappBookingUrl(content.contact.whatsappNumber);
 
@@ -203,6 +207,7 @@ export default function BookingModal() {
     if (result.ok && result.checkoutUrl) {
       // keep the button busy while the browser leaves for the payment page
       saveSession({ name: guestName.trim() || result.booking.guestName, phone: normalizedPhone }, false);
+      rememberCheckout(result.paymentRef);
       window.location.assign(result.checkoutUrl);
       return;
     }
@@ -636,8 +641,8 @@ export default function BookingModal() {
               </button>
               {payOnline && (
                 <p className="mt-3 text-center text-xs leading-relaxed text-mute">
-                  You&apos;ll pay by card on Stripe&apos;s secure page. We hold your slot for 30 minutes.
-                  {payment?.mode === "test" && <b className="mt-1 block text-amber-800">Test mode: real cards won&apos;t work.</b>}
+                  You&apos;ll pay on {payWith}&apos;s secure page. We hold your slot for 30 minutes.
+                  {payment?.mode === "test" && <b className="mt-1 block text-amber-800">Test mode: no real money is taken.</b>}
                 </p>
               )}
             </div>

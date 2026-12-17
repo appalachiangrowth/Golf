@@ -157,6 +157,8 @@ const toBayId = (slug: string) => slug.replace(/^room-/, "bay-") as BayId;
 const toRoomRef = (bayId: BayId) => bayId.replace(/^bay-/, "room-");
 
 interface ApiBooking {
+  /** Unguessable reference, also used by the payment return page */
+  id: string;
   bookingCode: string;
   roomSlug: string;
   bookingDate: string;
@@ -434,7 +436,7 @@ export interface CreateBookingInput {
 
 export type CreateBookingResult =
   /** `checkoutUrl` is set when the guest must pay online to confirm the booking */
-  | { ok: true; booking: Booking; checkoutUrl: string | null }
+  | { ok: true; booking: Booking; checkoutUrl: string | null; paymentRef: string }
   | { ok: false; reason: string; conflict: boolean };
 
 export async function createBooking(input: CreateBookingInput): Promise<CreateBookingResult> {
@@ -453,7 +455,7 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
       },
     });
     if (!data.checkoutUrl) notifyChange();
-    return { ok: true, booking: mapBooking(data.booking), checkoutUrl: data.checkoutUrl ?? null };
+    return { ok: true, booking: mapBooking(data.booking), checkoutUrl: data.checkoutUrl ?? null, paymentRef: data.booking.id };
   } catch (err) {
     const conflict = err instanceof ApiError && err.status === 409;
     return {
@@ -500,6 +502,32 @@ export interface PaymentReceipt {
 
 export const fetchPaymentConfig = (signal?: AbortSignal) => request<PaymentConfig>("/payments/config", { signal });
 export const fetchPaymentStatus = (ref: string) => request<PaymentReceipt>(`/payments/status/${encodeURIComponent(ref)}`);
+const CHECKOUT_KEY = "sgz-checkout";
+
+/**
+ * Remembers, in this tab only, that the guest was sent to a payment page. Not every
+ * provider has a "cancel" link (Square doesn't), so a guest who presses the browser's
+ * back button is recognised by this.
+ */
+export function rememberCheckout(ref: string) {
+  try {
+    sessionStorage.setItem(CHECKOUT_KEY, ref);
+  } catch {
+    /* storage blocked: the hold simply runs out */
+  }
+}
+
+/** Reads and forgets the remembered checkout. */
+export function takeCheckout(): string | null {
+  try {
+    const ref = sessionStorage.getItem(CHECKOUT_KEY);
+    sessionStorage.removeItem(CHECKOUT_KEY);
+    return ref;
+  } catch {
+    return null;
+  }
+}
+
 /** The guest left the payment page: closes it and frees the slot (unless it was already paid). */
 export const abandonPayment = (ref: string) => request<PaymentReceipt>("/payments/cancel", { method: "POST", json: { ref } });
 

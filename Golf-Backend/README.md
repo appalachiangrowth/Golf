@@ -169,17 +169,25 @@ The owner enters their own keys in **Admin → Payments**. They are stored in `p
 | Method & path | Description |
 |---|---|
 | `GET /payments/config` | Public: `{ isEnabled, provider, mode, publishableKey, currency, manualInstructions }`. |
-| `GET /payments/status/:ref` · `POST /payments/cancel { ref }` | Return page after Stripe (`ref` is the booking's UUID). |
-| `POST /webhooks/stripe` | Signature checked against the raw body. Duplicates are ignored. |
+| `GET /payments/status/:ref` · `POST /payments/cancel { ref }` | Return page after paying (`ref` is the booking's UUID). |
+| `POST /webhooks/stripe` · `/webhooks/square` · `/webhooks/paypal` | Signature checked against the raw body (PayPal: through its verify-webhook-signature API). Duplicates are ignored. |
 | `GET` / `PUT /admin/payment-settings` · `PATCH /admin/payment-settings/enabled` · `POST /admin/payment-settings/test` | ADMIN only. Secrets come back as flags and masked previews. |
 
-**Flow with Stripe on:** `POST /bookings` prices the booking from the database, stores it as `PENDING` (the slot is held for 35 minutes) and returns `checkoutUrl`. It becomes `CONFIRMED` + `PAID` through the webhook, the return page, or the 5-minute clean-up job, whichever comes first. Unpaid holds are released.
+| Provider | Fields in Admin → Payments | Webhook events |
+|---|---|---|
+| Stripe | Publishable key, secret key, webhook signing secret | `checkout.session.completed`, `payment_intent.succeeded`, `payment_intent.payment_failed` |
+| Square | Access token, location ID, webhook signature key | `payment.created`, `payment.updated` |
+| PayPal | Client ID, client secret, webhook ID | `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.DENIED` |
+
+One provider is active at a time. Each lives in `src/payments/gateways/`; the booking flow in `checkout.service.ts` is shared. Webhook addresses come from `PAYMENT_WEBHOOK_BASE_URL` (default `https://salemgolfzone.com/api/webhooks`). Square signs the exact address, so it must match.
+
+**Flow with an online provider on:** `POST /bookings` prices the booking from the database, stores it as `PENDING` (the slot is held for 35 minutes) and returns `checkoutUrl`. It becomes `CONFIRMED` + `PAID` through the webhook, the return page, or the 5-minute clean-up job, whichever comes first. Unpaid holds are released.
 
 - WhatsApp bookings and walk-ins are not charged online; they are still confirmed and paid at the venue.
-- Refunds are made in the Stripe dashboard. Cancelling a paid booking marks it "Paid: check refund" in Admin → Bookings.
+- PayPal payments are captured by the server only while the booking still holds its slot, so an expired or cancelled checkout is never charged.
+- Refunds are made in the provider's dashboard. Cancelling a paid booking marks it "Paid: check refund" in Admin → Bookings.
 - A payment that arrives after its slot was released and taken is marked the same way and logged as `REFUND DUE`.
 - Every create, update, enable, disable and test is written to `audit_logs` with field names only.
-- Square and PayPal details can be saved, but their checkout isn't implemented yet.
 
 ## 4. WhatsApp booking assistant
 

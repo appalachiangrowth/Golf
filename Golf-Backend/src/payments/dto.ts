@@ -22,6 +22,9 @@ export class ExtraConfigDto {
   @IsOptional() @Trim() @IsString() @MaxLength(MAX_SECRET, tooLong('Client secret'))
   clientSecret?: string;
 
+  @IsOptional() @Trim() @IsString() @MaxLength(100, tooLong('Webhook ID'))
+  webhookId?: string;
+
   /** Manual (Zelle / bank transfer) — shown to guests when they book */
   @IsOptional() @Trim() @IsString() @MaxLength(1000, tooLong('Payment instructions'))
   instructions?: string;
@@ -45,8 +48,8 @@ export class PaymentSettingsDto {
   @IsOptional() @Trim() @IsString() @MaxLength(MAX_SECRET, tooLong('Secret key'))
   secretKey?: string;
 
-  /** Blank or the masked preview = keep the saved value */
-  @IsOptional() @Trim() @IsString() @MaxLength(MAX_SECRET, tooLong('Webhook signing secret'))
+  /** Stripe signing secret or Square signature key. Blank or the masked preview = keep the saved value */
+  @IsOptional() @Trim() @IsString() @MaxLength(MAX_SECRET, tooLong('Webhook secret'))
   webhookSecret?: string;
 
   @IsOptional() @ValidateNested() @Type(() => ExtraConfigDto)

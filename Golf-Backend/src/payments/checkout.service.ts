@@ -8,31 +8,32 @@ import { BookingWithRelations } from '../common/types';
 import { AppConfigService } from '../config/app-config.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../whatsapp/notifications.service';
+import { GatewayError, OnlineProvider, Outcome, PaidDetails, isOnline } from './gateways/gateway.types';
+import { PayPalEvent } from './gateways/paypal.gateway';
+import { SquareEvent } from './gateways/square.gateway';
+import { idOf } from './gateways/stripe.gateway';
 import { PaymentSettingsService } from './payment-settings.service';
 
 /** Stripe's shortest checkout is 30 minutes; the slot is held slightly longer so a last-second payment still fits. */
 const SESSION_MINUTES = 31;
 const HOLD_MINUTES = 35;
-/** Give up settling an abandoned checkout after this long (e.g. its Stripe key was deleted). */
+/** The clean-up job closes checkouts this long before their hold ends, so a slot is never freed while it can still be paid for. */
+const CLOSE_EARLY_MS = 5 * 60_000;
+/** Give up settling an abandoned checkout after this long (e.g. its provider key was deleted). */
 const GIVE_UP_MS = 24 * 60 * 60 * 1000;
 
 const UNAVAILABLE = 'Online payment is unavailable right now, so nothing was booked or charged. Please try again in a few minutes or call us.';
 
 const INCLUDE = { room: true, user: true } as const;
 
-interface Payment {
+interface Payment extends PaidDetails {
   bookingId: string;
-  amount: number;
-  currency: string;
-  sessionId?: string;
-  paymentIntentId?: string | null;
 }
-
-const idOf = (v: string | { id: string } | null | undefined) => (typeof v === 'string' ? v : (v?.id ?? null));
 
 /**
  * Turns website bookings into paid bookings. The amount always comes from the
  * booking row priced by PricingService — nothing sent by the browser is used.
+ * Stripe, Square and PayPal differ only in their gateway (./gateways); this flow is shared.
  *
  * A booking is marked paid from three places (webhook, the guest's return page,
  * and the clean-up job); all go through markPaid(), which is idempotent.
@@ -51,70 +52,53 @@ export class CheckoutService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.settings.beforeKeyChange = () => this.closeOpenCheckouts();
+    this.settings.beforeKeyChange = (provider) => this.closeOpenCheckouts(provider);
   }
 
   /* ---------------- Booking + checkout ---------------- */
 
   /**
-   * Creates a website booking. When Stripe is on it returns a checkout URL and the
+   * Creates a website booking. When an online provider is on it returns a checkout URL and the
    * booking only holds its slot; otherwise it is confirmed right away, as before.
    */
   async book(input: CreateBookingInput, origin?: string) {
     const active = await this.settings.activeRow();
-    if (active?.provider !== 'stripe') {
+    if (!active || !isOnline(active.provider)) {
       const result = await this.bookings.create({ ...input, ...(active ? { payment: { provider: active.provider, currency: active.currency } } : {}) });
       return { ...result, checkoutUrl: null };
     }
 
     // Fails here (before anything is booked) if the saved keys can't be used
-    const { stripe } = await this.settings.getActivePaymentClient().catch((err) => {
+    const gateway = await this.settings.gateway(active.provider).catch((err) => {
       this.logger.error(`Checkout unavailable (${this.describe(err)})`);
-      throw new ServiceUnavailableException(UNAVAILABLE);
+      return null;
     });
+    if (!gateway) throw new ServiceUnavailableException(UNAVAILABLE);
     await this.releaseOwnHold(input);
 
     const result = await this.bookings.create({
       ...input,
-      payment: { provider: 'stripe', currency: active.currency, holdUntil: new Date(Date.now() + HOLD_MINUTES * 60_000) },
+      payment: { provider: active.provider, currency: active.currency, holdUntil: new Date(Date.now() + HOLD_MINUTES * 60_000) },
     });
     const { booking } = result;
     if (booking.status === 'CONFIRMED') return { ...result, checkoutUrl: null }; // nothing to pay
 
     const site = origin && this.config.corsOrigins.includes(origin.replace(/\/$/, '')) ? origin.replace(/\/$/, '') : this.config.frontendUrl;
     try {
-      const metadata = { bookingId: booking.id, bookingCode: booking.bookingCode };
-      const session = await stripe.checkout.sessions.create(
-        {
-          mode: 'payment',
-          allowed_payment_method_types: ['card'], // confirmed instantly, so the slot never waits on a bank
-          adaptive_pricing: { enabled: false }, // always charge exactly the booking's amount and currency
-          client_reference_id: booking.id,
-          metadata,
-          payment_intent_data: { metadata, description: `${booking.bookingCode} · ${booking.room.name}` },
-          ...(booking.user.email ? { customer_email: booking.user.email } : {}),
-          line_items: [
-            {
-              quantity: 1,
-              price_data: {
-                currency: active.currency,
-                unit_amount: booking.totalAmount * 100,
-                product_data: {
-                  name: `${booking.room.name} · ${formatDateLong(booking.bookingDate)}`,
-                  description: `${formatTimeRange(booking.startHour, booking.durationHours)}${booking.clubRental ? ' · club rental' : ''} · ${booking.bookingCode}`,
-                },
-              },
-            },
-          ],
-          expires_at: Math.floor(Date.now() / 1000) + SESSION_MINUTES * 60,
-          success_url: `${site}/?payment=success&ref=${booking.id}`,
-          cancel_url: `${site}/?payment=cancelled&ref=${booking.id}`,
-        },
-        { idempotencyKey: `booking-${booking.id}` },
-      );
-      if (!session.url) throw new Error('no checkout url');
-      await this.prisma.booking.update({ where: { id: booking.id }, data: { paymentRef: session.id } });
-      return { ...result, checkoutUrl: session.url };
+      const page = await gateway.create({
+        bookingId: booking.id,
+        bookingCode: booking.bookingCode,
+        title: `${booking.room.name} · ${formatDateLong(booking.bookingDate)}`,
+        description: `${formatTimeRange(booking.startHour, booking.durationHours)}${booking.clubRental ? ' · club rental' : ''}`,
+        amount: booking.totalAmount * 100,
+        currency: active.currency,
+        email: booking.user.email,
+        successUrl: `${site}/?payment=success&ref=${booking.id}`,
+        cancelUrl: `${site}/?payment=cancelled&ref=${booking.id}`,
+        expiresAt: new Date(Date.now() + SESSION_MINUTES * 60_000),
+      });
+      await this.prisma.booking.update({ where: { id: booking.id }, data: { paymentRef: page.ref } });
+      return { ...result, checkoutUrl: page.url };
     } catch (err) {
       this.logger.error(`Checkout could not be created for ${booking.bookingCode} (${this.describe(err)})`);
       // free the slot; the guest was never given a payment page
@@ -145,7 +129,7 @@ export class CheckoutService implements OnModuleInit {
   async markPaid(p: Payment): Promise<void> {
     const target = await this.prisma.booking.findUnique({ where: { id: p.bookingId }, select: { roomId: true, bookingDate: true } });
     if (!target) {
-      this.logger.error(`Payment received for an unknown booking (${p.paymentIntentId ?? p.sessionId}). Check it in Stripe.`);
+      this.logger.error(`Payment received for an unknown booking (${p.paymentId}). Check it in your payment provider's dashboard.`);
       return;
     }
     const result = await this.prisma.$transaction(async (tx) => {
@@ -153,7 +137,7 @@ export class CheckoutService implements OnModuleInit {
       const b = await tx.booking.findUniqueOrThrow({ where: { id: p.bookingId } });
       if (b.paymentStatus === 'PAID') return null; // duplicate delivery
       if (p.amount !== b.totalAmount * 100 || p.currency !== b.paymentCurrency) {
-        this.logger.error(`Payment for ${b.bookingCode} does not match its price (${p.amount} ${p.currency}). Not confirmed — check it in Stripe.`);
+        this.logger.error(`Payment for ${b.bookingCode} does not match its price (${p.amount} ${p.currency}). Not confirmed — check it in your payment provider's dashboard.`);
         return null;
       }
       let confirm = true;
@@ -168,8 +152,7 @@ export class CheckoutService implements OnModuleInit {
           amountPaid: p.amount,
           paidAt: new Date(),
           paymentExpiresAt: null,
-          ...(p.sessionId ? { paymentRef: p.sessionId } : {}),
-          ...(p.paymentIntentId ? { paymentIntentId: p.paymentIntentId } : {}),
+          ...(p.paymentId ? { paymentIntentId: p.paymentId } : {}),
           ...(confirm ? { status: 'CONFIRMED', cancelledAt: null } : { status: 'CANCELLED', cancelledAt: b.cancelledAt ?? new Date() }),
         },
         include: INCLUDE,
@@ -185,27 +168,65 @@ export class CheckoutService implements OnModuleInit {
   }
 
   /**
-   * Brings a PENDING booking to its final state by asking Stripe: paid → confirmed,
-   * otherwise the checkout is closed and the slot released. With `releaseOpen: false`
-   * an unfinished checkout is left alone.
+   * Brings a PENDING booking to its final state by asking the provider: paid → confirmed,
+   * otherwise the checkout is closed and the slot released.
+   *
+   * `releaseOpen: false` leaves an unfinished checkout alone.
+   * `capture: false` doesn't take the money for a PayPal order the guest approved but then gave up.
    */
-  async settle(b: Booking, opts: { releaseOpen?: boolean } = {}): Promise<void> {
+  async settle(b: Booking, opts: { releaseOpen?: boolean; capture?: boolean } = {}): Promise<void> {
     if (b.status !== 'PENDING') return;
-    if (b.paymentRef) {
-      const { stripe } = await this.settings.getActivePaymentClient();
-      let session = await stripe.checkout.sessions.retrieve(b.paymentRef);
-      if (session.status === 'open') {
-        if (opts.releaseOpen === false) return;
-        try {
-          session = await stripe.checkout.sessions.expire(b.paymentRef);
-        } catch {
-          session = await stripe.checkout.sessions.retrieve(b.paymentRef); // paid or expired a moment ago
-          if (session.status === 'open') throw new Error('checkout could not be closed');
-        }
-      }
-      if (session.payment_status === 'paid') return this.markPaid(this.fromSession(session, b.id));
-    } else if (opts.releaseOpen === false) return;
+    if (!b.paymentRef || !isOnline(b.paymentProvider)) {
+      if (opts.releaseOpen !== false) await this.release(b.id);
+      return;
+    }
+    const gateway = await this.settings.gateway(b.paymentProvider);
+    if (!gateway) throw new ServiceUnavailableException('Online payment is not set up.');
+
+    let now: Outcome = await gateway.check(b.paymentRef);
+    if (now.state === 'approved') {
+      // Only take the money while the slot is certainly the guest's
+      const claimed = opts.capture !== false && (await this.claim(b));
+      now = claimed ? await gateway.capture(b.paymentRef, b.id) : { state: 'closed' };
+    }
+    if (now.state === 'open') {
+      if (opts.releaseOpen === false) return;
+      now = await gateway.close(b.paymentRef);
+    }
+    if (now.state === 'paid') return this.markPaid({ ...now, bookingId: b.id });
+    if (now.state === 'processing' && Date.now() - b.createdAt.getTime() < GIVE_UP_MS) {
+      // the provider is reviewing the payment: keep the slot and look again on the next runs
+      await this.prisma.booking.updateMany({ where: { id: b.id, status: 'PENDING' }, data: { paymentExpiresAt: new Date(Date.now() + 15 * 60_000) } });
+      return;
+    }
     await this.release(b.id);
+  }
+
+  /** Makes sure a PENDING booking still owns its slot, and holds it while the payment is captured. */
+  private claim(b: Booking): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`${b.roomId}:${b.bookingDate}`}))`;
+      const now = await tx.booking.findUnique({ where: { id: b.id } });
+      if (now?.status !== 'PENDING') return false;
+      if (!now.paymentExpiresAt || now.paymentExpiresAt <= new Date()) {
+        const taken = await this.bookings.bookedHours(b.roomId, b.bookingDate, tx);
+        for (let h = b.startHour; h < b.startHour + b.durationHours; h++) if (taken.has(h)) return false;
+      }
+      const until = Math.max(now.paymentExpiresAt?.getTime() ?? 0, Date.now() + 10 * 60_000);
+      await tx.booking.update({ where: { id: b.id }, data: { paymentExpiresAt: new Date(until) } });
+      return true;
+    });
+  }
+
+  /** A verified webhook says something happened to this booking: read its real state and apply it. */
+  private async sync(provider: OnlineProvider, bookingId: string) {
+    const b = await this.prisma.booking.findUnique({ where: { id: bookingId } });
+    if (!b || b.paymentProvider !== provider || !b.paymentRef || b.paymentStatus === 'PAID') return;
+    if (b.status === 'PENDING') return this.settle(b, { releaseOpen: false });
+    // already released: if the guest paid after all, markPaid gives the slot back or flags a refund
+    const gateway = await this.settings.gateway(provider);
+    const now = await gateway?.check(b.paymentRef);
+    if (now?.state === 'paid') await this.markPaid({ ...now, bookingId });
   }
 
   private release(id: string) {
@@ -215,23 +236,19 @@ export class CheckoutService implements OnModuleInit {
     });
   }
 
-  private fromSession(s: Stripe.Checkout.Session, bookingId: string): Payment {
-    return { bookingId, amount: s.amount_total ?? 0, currency: s.currency ?? '', sessionId: s.id, paymentIntentId: idOf(s.payment_intent) };
-  }
-
-  /** Before the Stripe key is replaced: the new key can't see checkouts opened with the old one. */
-  private async closeOpenCheckouts() {
-    const open = await this.prisma.booking.findMany({ where: { status: 'PENDING', paymentProvider: 'stripe' } });
+  /** Before a provider account is replaced: the new keys can't see checkouts opened with the old ones. */
+  private async closeOpenCheckouts(provider: OnlineProvider) {
+    const open = await this.prisma.booking.findMany({ where: { status: 'PENDING', paymentProvider: provider } });
     for (const b of open) await this.settle(b).catch((err) => this.logger.warn(`Could not close checkout for ${b.bookingCode} (${this.describe(err)})`));
   }
 
-  /** Every 5 minutes: settle checkouts whose hold ran out (also catches payments whose webhook never arrived). */
+  /** Every 5 minutes: settle checkouts whose hold is ending (also catches payments whose webhook never arrived). */
   @Cron('*/5 * * * *', { name: 'payment-holds' })
   async sweep() {
     if (this.sweeping) return;
     this.sweeping = true;
     try {
-      const expired = await this.prisma.booking.findMany({ where: { status: 'PENDING', paymentExpiresAt: { lt: new Date() } }, take: 100 });
+      const expired = await this.prisma.booking.findMany({ where: { status: 'PENDING', paymentExpiresAt: { lt: new Date(Date.now() + CLOSE_EARLY_MS) } }, take: 100 });
       for (const b of expired) {
         try {
           await this.settle(b);
@@ -247,21 +264,36 @@ export class CheckoutService implements OnModuleInit {
     }
   }
 
-  /* ---------------- Webhook ---------------- */
+  /* ---------------- Webhooks (signature already verified) ---------------- */
 
-  async handleEvent(event: Stripe.Event, mode: 'test' | 'live') {
+  async handleSquare(event: SquareEvent) {
+    const gateway = await this.settings.gateway('square');
+    const found = await gateway?.bookingFor(event);
+    if (!found) return;
+    if (found.paid?.state !== 'paid') return this.sync('square', found.bookingId);
+    const b = await this.prisma.booking.findUnique({ where: { id: found.bookingId }, select: { paymentProvider: true } });
+    if (b?.paymentProvider === 'square') await this.markPaid({ ...found.paid, bookingId: found.bookingId });
+  }
+
+  async handlePayPal(event: PayPalEvent) {
+    const gateway = await this.settings.gateway('paypal');
+    const bookingId = gateway?.bookingFor(event);
+    if (bookingId) await this.sync('paypal', bookingId);
+  }
+
+  async handleStripe(event: Stripe.Event, mode: 'test' | 'live') {
     if (event.livemode !== (mode === 'live')) return;
     switch (event.type) {
       case 'checkout.session.completed': {
         const s = event.data.object;
         const bookingId = s.metadata?.bookingId;
-        if (bookingId && s.payment_status === 'paid') await this.markPaid(this.fromSession(s, bookingId));
+        if (bookingId && s.payment_status === 'paid') await this.markPaid({ bookingId, amount: s.amount_total ?? 0, currency: s.currency ?? '', paymentId: idOf(s.payment_intent) });
         break;
       }
       case 'payment_intent.succeeded': {
         const pi = event.data.object;
         if (pi.metadata?.bookingId) {
-          await this.markPaid({ bookingId: pi.metadata.bookingId, amount: pi.amount_received, currency: pi.currency, paymentIntentId: pi.id });
+          await this.markPaid({ bookingId: pi.metadata.bookingId, amount: pi.amount_received, currency: pi.currency, paymentId: pi.id });
         }
         break;
       }
@@ -278,7 +310,7 @@ export class CheckoutService implements OnModuleInit {
 
   private async byRef(ref: string): Promise<BookingWithRelations> {
     const b = await this.prisma.booking.findUnique({ where: { id: ref }, include: INCLUDE });
-    if (!b || b.paymentProvider !== 'stripe') throw new NotFoundException('Booking not found');
+    if (!b || !isOnline(b.paymentProvider)) throw new NotFoundException('Booking not found');
     return b;
   }
 
@@ -294,7 +326,7 @@ export class CheckoutService implements OnModuleInit {
     };
   }
 
-  /** Confirms with Stripe directly, so the guest sees their booking even if the webhook is slow or misconfigured. */
+  /** Confirms with the provider directly (and captures an approved PayPal order), so the guest sees their booking even if the webhook is slow or misconfigured. */
   async status(ref: string) {
     const b = await this.byRef(ref);
     if (b.status === 'PENDING') {
@@ -304,22 +336,23 @@ export class CheckoutService implements OnModuleInit {
     return this.receipt(b);
   }
 
-  /** The guest pressed "back" on the Stripe page: close it and free the slot. */
+  /** The guest left the payment page without paying: close it and free the slot. */
   async abandon(ref: string) {
     const b = await this.byRef(ref);
-    await this.settle(b).catch((err) => this.logger.warn(`Could not release ${b.bookingCode} (${this.describe(err)})`));
+    await this.settle(b, { capture: false }).catch((err) => this.logger.warn(`Could not release ${b.bookingCode} (${this.describe(err)})`));
     return this.receipt(await this.byRef(ref));
   }
 
   /** Staff cancellation of a booking that is still being paid. */
   async settleByCode(code: string) {
     const b = await this.bookings.findByCode(code);
-    if (b?.status === 'PENDING') await this.settle(b);
+    if (b?.status === 'PENDING') await this.settle(b, { capture: false });
   }
 
-  /** Error type only: Stripe messages can quote parts of a key or request. */
+  /** Error type only: provider messages can quote parts of a key or request. */
   private describe(err: unknown): string {
     if (err instanceof Stripe.errors.StripeError) return `${err.type}${err.code ? ` ${err.code}` : ''}`;
+    if (err instanceof GatewayError) return err.message;
     if (err instanceof HttpException) return err.message;
     return (err as Error)?.name ?? 'error';
   }
