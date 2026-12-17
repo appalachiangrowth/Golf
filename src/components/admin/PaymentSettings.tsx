@@ -19,24 +19,235 @@ const PROVIDERS: { id: PaymentProviderId; name: string; text: string }[] = [
 const nameOf = (id: string | null) => PROVIDERS.find((p) => p.id === id)?.name ?? "—";
 const CURRENCIES = ["usd", "cad", "eur", "gbp", "aud"];
 
-/** How the owner sets up each provider's webhook */
-const WEBHOOKS: Record<Exclude<PaymentProviderId, "manual">, { open: (mode: PaymentMode) => string; events: string[]; finish: string }> = {
+type OnlineProvider = Exclude<PaymentProviderId, "manual">;
+
+const B = ({ children }: { children: React.ReactNode }) => <strong className="font-semibold text-ink">{children}</strong>;
+const Mono = ({ children }: { children: React.ReactNode }) => <code className="font-mono text-[12px] whitespace-nowrap text-ink">{children}</code>;
+const Site = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className="font-semibold text-forest underline underline-offset-2 hover:text-forest-soft">
+    {children}
+  </a>
+);
+
+/** A warning the owner must not miss, shown inside a step */
+const Warn = ({ children }: { children: React.ReactNode }) => (
+  <span role="note" className="mt-2 block rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-[12.5px] leading-snug text-amber-900">
+    <span className="font-bold">Important: </span>
+    {children}
+  </span>
+);
+
+const Events = ({ names }: { names: string[] }) => (
+  <ul className="mt-2 space-y-1.5">
+    {names.map((n) => (
+      <li key={n} className="rounded-lg border border-line bg-mist/50 px-2.5 py-1.5 font-mono text-[12px] break-all text-ink">
+        {n}
+      </li>
+    ))}
+  </ul>
+);
+
+/** Click-by-click setup. `modes` are the provider's own names for test and live. Events must be ones the API handles. */
+const GUIDES: Record<OnlineProvider, { modes: Record<PaymentMode, string>; keysTitle: string; keys: React.ReactNode[]; webhook: React.ReactNode[] }> = {
   stripe: {
-    open: (m) => `In Stripe, switch to ${m} mode, then open Developers → Webhooks and add an endpoint.`,
-    events: ["checkout.session.completed", "payment_intent.succeeded", "payment_intent.payment_failed"],
-    finish: "Copy the signing secret (whsec_…) into the form and save. Test and live mode have different secrets.",
+    modes: { test: "Test mode / Sandbox", live: "Live mode" },
+    keysTitle: "Copy your API keys",
+    keys: [
+      <>
+        Open the <Site href="https://dashboard.stripe.com">Stripe Dashboard</Site>.
+      </>,
+      <>
+        Switch to <B>Test mode / Sandbox</B> (for testing) or <B>Live mode</B> (for real payments).
+        <Warn>Do this first. Keys and webhooks are separate for each mode.</Warn>
+      </>,
+      <>
+        Go to <B>Developers</B> → <B>API keys</B>.
+      </>,
+      <>
+        Copy the <B>Publishable key</B> (<Mono>pk_test_…</Mono> or <Mono>pk_live_…</Mono>) into the form on this page.
+      </>,
+      <>
+        Copy the <B>Secret key</B> (<Mono>sk_test_…</Mono> or <Mono>sk_live_…</Mono>) into the form on this page.
+      </>,
+    ],
+    webhook: [
+      <>
+        Go to <B>Developers</B> → <B>Webhooks</B>, in the same Test or Live mode.
+      </>,
+      <>
+        Click <B>Add destination</B>.
+        <Warn>
+          Do NOT click <b>Test with a local listener</b> or <b>Import</b>.
+        </Warn>
+      </>,
+      <>
+        Under <B>Event destination scope</B>, leave <B>Your account</B> selected.
+      </>,
+      <>
+        Scroll down to <B>Payload style</B>, select <B>Snapshot</B>, then click <B>Continue</B>.
+        <Warn>
+          Choose <b>Snapshot</b>, not <b>Thin</b>.
+        </Warn>
+      </>,
+      <>
+        Search for and check these exact two events:
+        <Events names={["checkout.session.completed", "checkout.session.expired"]} />
+      </>,
+      <>
+        Click <B>Continue</B>, then choose <B>Webhook endpoint</B>.
+      </>,
+      <>
+        Paste the <B>Webhook URL</B> shown above.
+        <Warn>Paste it exactly, with no extra slash ( / ) at the end.</Warn>
+      </>,
+      <>
+        Click <B>Create destination</B>.
+      </>,
+      <>
+        Open the destination and click <B>Reveal</B> under <B>Signing secret</B>. Copy it (<Mono>whsec_…</Mono>) into <B>Webhook signing secret</B> on this page.
+      </>,
+      <>
+        Click <B>Save settings</B> on this page.
+      </>,
+    ],
   },
   square: {
-    open: (m) => `In the Square Developer Console, open your application, switch to ${m === "live" ? "Production" : "Sandbox"}, then open Webhooks → Subscriptions and add a subscription.`,
-    events: ["payment.created", "payment.updated"],
-    finish: "Copy the subscription’s Signature Key into the form and save. Sandbox and Production have different keys.",
+    modes: { test: "Sandbox", live: "Production" },
+    keysTitle: "Copy your credentials",
+    keys: [
+      <>
+        Open the <Site href="https://developer.squareup.com">Square Developer Console</Site> and select your application.
+      </>,
+      <>
+        At the top, switch to <B>Sandbox</B> (for testing) or <B>Production</B> (for live payments).
+        <Warn>Do this first. Tokens, locations and webhooks are separate for each one.</Warn>
+      </>,
+      <>
+        Open <B>Credentials</B> in the left menu and copy the <B>Access token</B> into the form on this page.
+      </>,
+      <>
+        Open <B>Locations</B> in the left menu and copy the <B>Location ID</B> you want payments sent to into the form on this page.
+      </>,
+    ],
+    webhook: [
+      <>
+        Go to <B>Webhooks</B> → <B>Subscriptions</B>, in the same Sandbox or Production mode.
+      </>,
+      <>
+        Click <B>Add subscription</B>.
+      </>,
+      <>
+        Give it a name, for example <B>Salem Golf Zone Bookings</B>.
+      </>,
+      <>
+        Paste the <B>Webhook URL</B> shown above.
+        <Warn>
+          Paste it exactly, with NO extra slash ( / ) at the end. Otherwise Square’s security signature won’t match and payment updates will be rejected.
+        </Warn>
+      </>,
+      <>
+        Select these exact two events:
+        <Events names={["payment.created", "payment.updated"]} />
+      </>,
+      <>
+        Click <B>Save</B>.
+      </>,
+      <>
+        Open the subscription, show the <B>Signature key</B> and copy it into <B>Webhook signature key</B> on this page.
+      </>,
+      <>
+        Click <B>Save settings</B> on this page.
+      </>,
+    ],
   },
   paypal: {
-    open: (m) => `In the PayPal Developer Dashboard, switch to ${m === "live" ? "Live" : "Sandbox"}, open your app and add a webhook.`,
-    events: ["CHECKOUT.ORDER.APPROVED", "PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.DENIED"],
-    finish: "Copy the Webhook ID shown in the list into the form and save. Sandbox and Live have different IDs.",
+    modes: { test: "Sandbox", live: "Live" },
+    keysTitle: "Copy your credentials",
+    keys: [
+      <>
+        Open the <Site href="https://developer.paypal.com/dashboard/">PayPal Developer Dashboard</Site> and go to <B>Apps &amp; Credentials</B>.
+      </>,
+      <>
+        At the top, switch to <B>Sandbox</B> (for testing) or <B>Live</B> (for real payments).
+        <Warn>Do this first. Credentials and webhooks are separate for each one.</Warn>
+      </>,
+      <>
+        Click <B>Create App</B>, or open the app you already have.
+      </>,
+      <>
+        Copy the <B>Client ID</B> into the form on this page.
+      </>,
+      <>
+        Click <B>Show</B> next to <B>Secret</B> and copy it into <B>Client secret</B> on this page.
+      </>,
+    ],
+    webhook: [
+      <>
+        In the same app, scroll down to <B>Webhooks</B> and click <B>Add Webhook</B>.
+      </>,
+      <>
+        Paste the <B>Webhook URL</B> shown above.
+        <Warn>Paste it exactly, with no extra slash ( / ) at the end.</Warn>
+      </>,
+      <>
+        Check these exact three events:
+        <Events names={["CHECKOUT.ORDER.APPROVED", "PAYMENT.CAPTURE.COMPLETED", "PAYMENT.CAPTURE.DENIED"]} />
+      </>,
+      <>
+        Click <B>Save</B>.
+      </>,
+      <>
+        In the webhooks table, copy the new <B>Webhook ID</B> into <B>Webhook ID</B> on this page.
+      </>,
+      <>
+        Click <B>Save settings</B> on this page.
+      </>,
+    ],
   },
 };
+
+function Steps({ items }: { items: React.ReactNode[] }) {
+  return (
+    <ol className="mt-4 space-y-3.5 text-[13px] leading-relaxed text-body">
+      {items.map((item, i) => (
+        <li key={i} className="flex gap-3">
+          <span className="mt-px grid h-5 w-5 shrink-0 place-items-center rounded-full bg-forest/10 text-[11px] font-bold text-forest tabular-nums">{i + 1}</span>
+          <div className="min-w-0 flex-1">{item}</div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function SetupGuide({ provider, name, mode, url, onCopied }: { provider: OnlineProvider; name: string; mode: PaymentMode; url: string; onCopied: () => void }) {
+  const guide = GUIDES[provider];
+  return (
+    <Card title={`How to set up ${name}`} aside={<ModeBadge mode={mode} />}>
+      <p className="rounded-xl bg-mist px-4 py-3 text-[13px] leading-relaxed text-body">
+        This page is set to <B>{mode === "live" ? "Live mode" : "Test mode"}</B>, so choose <B>{guide.modes[mode]}</B> in {name} for every step below.
+      </p>
+
+      <h4 className="mt-6 text-sm font-semibold text-ink">Part 1: {guide.keysTitle}</h4>
+      <Steps items={guide.keys} />
+
+      <h4 className="mt-7 border-t border-line pt-6 text-sm font-semibold text-ink">Part 2: Add the webhook</h4>
+      <p className="mt-1 text-[13px] text-mute">{name} uses it to tell your website that a payment went through.</p>
+      <p className="mt-4 mb-1.5 text-[12.5px] font-medium text-ink">Webhook URL</p>
+      <div className="flex items-center gap-3 rounded-xl border border-line bg-mist/50 p-3">
+        <code className="min-w-0 flex-1 font-mono text-[12px] break-all text-ink select-all">{url}</code>
+        <button
+          type="button"
+          aria-label="Copy webhook URL"
+          onClick={() => navigator.clipboard?.writeText(url).then(onCopied)}
+          className="shrink-0 rounded-lg border border-line bg-white px-4 py-2 text-[13px] hover:border-forest"
+        >
+          Copy
+        </button>
+      </div>
+      <Steps items={guide.webhook} />
+    </Card>
+  );
+}
 
 /** Are the keys needed to contact the provider typed in or already saved? */
 function hasKeys(id: PaymentProviderId, d: Draft, s?: PaymentProviderView) {
@@ -382,33 +593,7 @@ export default function PaymentSettings() {
           </Card>
 
           {provider !== "manual" && (
-            <Card title={`${info.name} webhook`} text={`${info.name} uses this address to tell your website that a payment went through.`}>
-              <div className="flex items-center gap-3 rounded-xl border border-line bg-mist/50 p-3">
-                <code className="min-w-0 flex-1 font-mono text-[12px] break-all text-ink select-all">{view.webhookUrls[provider]}</code>
-                <button
-                  type="button"
-                  onClick={() => navigator.clipboard?.writeText(view.webhookUrls[provider]).then(() => toast("Copied webhook URL.", "info"))}
-                  className="shrink-0 rounded-lg border border-line bg-white px-4 py-2 text-[13px] hover:border-forest"
-                >
-                  Copy
-                </button>
-              </div>
-              <ol className="mt-4 list-decimal space-y-2 pl-5 text-[13px] leading-relaxed text-body">
-                <li>{WEBHOOKS[provider].open(draft.mode)}</li>
-                <li>Paste the address above exactly as shown.</li>
-                <li>
-                  Select these events:
-                  <ul className="mt-1.5 space-y-1">
-                    {WEBHOOKS[provider].events.map((e) => (
-                      <li key={e} className="font-mono text-[12px] break-all text-ink">
-                        {e}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-                <li>{WEBHOOKS[provider].finish}</li>
-              </ol>
-            </Card>
+            <SetupGuide provider={provider} name={info.name} mode={draft.mode} url={view.webhookUrls[provider]} onCopied={() => toast("Copied webhook URL.", "info")} />
           )}
         </div>
       </div>
