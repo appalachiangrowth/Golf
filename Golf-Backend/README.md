@@ -61,6 +61,7 @@ Other commands: `npm test` (pricing unit tests), `npx prisma studio` (browse the
 | `JWT_SECRET` | Long random string used to sign login tokens. Required in production. In development a temporary one is generated, which signs everyone out on restart. |
 | `JWT_EXPIRES_IN` | How long a sign-in lasts (default `7d`). |
 | `ADMIN_USERNAME` · `ADMIN_EMAIL` · `ADMIN_PASSWORD` | The first admin account. `npx prisma db seed` creates it, and re-running the seed resets its password to `ADMIN_PASSWORD`. |
+| `PAYMENT_ENCRYPTION_KEY` | 32 random bytes as 64 hex characters (`openssl rand -hex 32`). Encrypts the payment credentials saved in Admin → Payments. Back it up: if it changes, the keys must be entered again. |
 | `UPLOAD_DIR` | Where Admin Panel uploads are stored. Default `uploads`, i.e. `Golf-Backend/uploads` (a relative path is resolved from the backend folder, not from where the API was started). Files are served at `/api/uploads/…`. |
 | `TRUST_PROXY` | Set to `true` behind Nginx or Cloudflare. |
 
@@ -160,6 +161,25 @@ The public site hides slideshow photos whose uploaded file is missing, and the A
 - `GET /admin/rooms` · `POST /admin/rooms` · `PATCH /admin/rooms/:id`
 - `POST /admin/uploads`
 - `GET /admin/system` (WhatsApp connection status, with no secrets) · `POST /admin/whatsapp/test { phone }`
+
+## 3c. Online payments (bring your own gateway)
+
+The owner enters their own keys in **Admin → Payments**. They are stored in `payment_gateway_settings`, encrypted with AES-256-GCM, and read on every checkout and webhook, so changes apply immediately with no restart.
+
+| Method & path | Description |
+|---|---|
+| `GET /payments/config` | Public: `{ isEnabled, provider, mode, publishableKey, currency, manualInstructions }`. |
+| `GET /payments/status/:ref` · `POST /payments/cancel { ref }` | Return page after Stripe (`ref` is the booking's UUID). |
+| `POST /webhooks/stripe` | Signature checked against the raw body. Duplicates are ignored. |
+| `GET` / `PUT /admin/payment-settings` · `PATCH /admin/payment-settings/enabled` · `POST /admin/payment-settings/test` | ADMIN only. Secrets come back as flags and masked previews. |
+
+**Flow with Stripe on:** `POST /bookings` prices the booking from the database, stores it as `PENDING` (the slot is held for 35 minutes) and returns `checkoutUrl`. It becomes `CONFIRMED` + `PAID` through the webhook, the return page, or the 5-minute clean-up job, whichever comes first. Unpaid holds are released.
+
+- WhatsApp bookings and walk-ins are not charged online; they are still confirmed and paid at the venue.
+- Refunds are made in the Stripe dashboard. Cancelling a paid booking marks it "Paid: check refund" in Admin → Bookings.
+- A payment that arrives after its slot was released and taken is marked the same way and logged as `REFUND DUE`.
+- Every create, update, enable, disable and test is written to `audit_logs` with field names only.
+- Square and PayPal details can be saved, but their checkout isn't implemented yet.
 
 ## 4. WhatsApp booking assistant
 

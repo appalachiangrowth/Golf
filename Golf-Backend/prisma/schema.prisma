@@ -22,6 +22,8 @@ enum Role {
 }
 
 enum BookingStatus {
+  /// Slot held while the guest pays online (see Booking.paymentExpiresAt)
+  PENDING
   CONFIRMED
   CANCELLED
 }
@@ -30,6 +32,26 @@ enum BookingSource {
   WEB
   WHATSAPP
   WALK_IN
+}
+
+enum PaymentStatus {
+  /// Nothing collected online — pay at the venue (or by Zelle / bank transfer)
+  UNPAID
+  /// Online checkout started, not completed yet
+  PENDING
+  PAID
+}
+
+enum PaymentProvider {
+  stripe
+  square
+  paypal
+  manual
+}
+
+enum PaymentMode {
+  test
+  live
 }
 
 enum MembershipStatus {
@@ -131,6 +153,21 @@ model Booking {
   /// True when cancelled less than 3 hours before start (1-hour charge may apply)
   isLateCancellation Boolean       @default(false)
   cancelledAt        DateTime?
+
+  paymentStatus    PaymentStatus    @default(UNPAID)
+  paymentProvider  PaymentProvider?
+  /// Lowercase ISO currency the guest was charged in
+  paymentCurrency  String?          @db.VarChar(3)
+  /// Provider checkout id (Stripe cs_…)
+  paymentRef       String?          @unique
+  /// Provider payment id (Stripe pi_…) — use it to find / refund the payment
+  paymentIntentId  String?
+  /// Smallest currency unit (cents)
+  amountPaid       Int?
+  paidAt           DateTime?
+  /// PENDING bookings stop holding their slot after this moment
+  paymentExpiresAt DateTime?
+
   createdAt          DateTime      @default(now())
   updatedAt          DateTime      @updatedAt
 
@@ -196,4 +233,43 @@ model SiteContent {
   data      Json
   updatedBy String?
   updatedAt DateTime @updatedAt
+}
+
+/// One row per payment provider; at most one is enabled. Secrets are AES-256-GCM ciphertext ("iv:authTag:ciphertext").
+model PaymentGatewaySettings {
+  id               String          @id @default(uuid()) @db.Uuid
+  provider         PaymentProvider @unique @default(stripe)
+  mode             PaymentMode     @default(test)
+  isEnabled        Boolean         @default(false) @map("is_enabled")
+  /// Public by design (Stripe pk_…, Square application ID, PayPal client ID)
+  publishableKey   String?         @map("publishable_key")
+  secretKeyEnc     String?         @map("secret_key_enc")
+  webhookSecretEnc String?         @map("webhook_secret_enc")
+  /// Encrypted JSON: provider-specific fields
+  extraConfigEnc   String?         @map("extra_config_enc")
+  currency         String          @default("usd") @db.VarChar(3)
+  lastVerifiedAt   DateTime?       @map("last_verified_at")
+  updatedBy        String?         @map("updated_by")
+  createdAt        DateTime        @default(now()) @map("created_at")
+  updatedAt        DateTime        @updatedAt @map("updated_at")
+
+  @@map("payment_gateway_settings")
+}
+
+/// Who changed what, and when. Field names only — never values.
+model AuditLog {
+  id            String   @id @default(uuid()) @db.Uuid
+  /// payment_settings.created | .updated | .enabled | .disabled | .tested
+  action        String
+  actorId       String?  @map("actor_id") @db.Uuid
+  actor         String?
+  provider      String?
+  mode          String?
+  changedFields String[] @map("changed_fields")
+  /// Short outcome, e.g. "passed"
+  result        String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([action, createdAt])
+  @@map("audit_logs")
 }

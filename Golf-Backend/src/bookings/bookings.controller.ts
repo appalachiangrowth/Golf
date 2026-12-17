@@ -1,5 +1,7 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Headers, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { splitName } from '../common/phone.util';
+import { CheckoutService } from '../payments/checkout.service';
 import { BookingsService } from './bookings.service';
 import { AvailabilityQueryDto, ByPhoneQueryDto, CancelBookingDto, CreateBookingDto, QuoteDto } from './dto';
 
@@ -16,7 +18,10 @@ export class AvailabilityController {
 
 @Controller('bookings')
 export class BookingsController {
-  constructor(private readonly bookings: BookingsService) {}
+  constructor(
+    private readonly bookings: BookingsService,
+    private readonly checkout: CheckoutService,
+  ) {}
 
   /** POST /api/bookings/quote — live price (member pricing if the phone has an active membership) */
   @Post('quote')
@@ -31,22 +36,30 @@ export class BookingsController {
     });
   }
 
-  /** POST /api/bookings — create a web booking */
+  /**
+   * POST /api/bookings — create a web booking. When online payment is on, the booking is
+   * PENDING and `checkoutUrl` is the Stripe page to send the guest to. The server decides
+   * this, so a booking can't skip payment, and the price is always calculated here.
+   */
   @Post()
-  async create(@Body() dto: CreateBookingDto) {
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  async create(@Body() dto: CreateBookingDto, @Headers('origin') origin?: string) {
     const names = dto.firstName ? { firstName: dto.firstName, lastName: dto.lastName ?? '' } : dto.name ? splitName(dto.name) : {};
-    const { booking, quote } = await this.bookings.create({
-      roomRef: dto.roomId,
-      date: dto.date,
-      startHour: dto.startHour,
-      durationHours: dto.durationHours,
-      clubRental: dto.clubRental,
-      phone: dto.phone,
-      email: dto.email,
-      source: 'WEB',
-      ...names,
-    });
-    return { booking: this.bookings.serialize(booking), pricing: quote };
+    const { booking, quote, checkoutUrl } = await this.checkout.book(
+      {
+        roomRef: dto.roomId,
+        date: dto.date,
+        startHour: dto.startHour,
+        durationHours: dto.durationHours,
+        clubRental: dto.clubRental,
+        phone: dto.phone,
+        email: dto.email,
+        source: 'WEB',
+        ...names,
+      },
+      origin,
+    );
+    return { booking: this.bookings.serialize(booking), pricing: quote, checkoutUrl };
   }
 
   /** GET /api/bookings/by-phone?phone=+15551234567 */
@@ -64,7 +77,9 @@ export class BookingsController {
       lateCancellation: booking.isLateCancellation,
       message: booking.isLateCancellation
         ? 'Cancelled less than 3 hours before start — a 1-hour charge may apply.'
-        : 'Booking cancelled.',
+        : booking.paymentStatus === 'PAID'
+          ? 'Booking cancelled. Our team will contact you about your refund.'
+          : 'Booking cancelled.',
     };
   }
 }

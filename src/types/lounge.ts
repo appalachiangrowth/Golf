@@ -45,7 +45,8 @@ export interface Booking {
   createdAt: string;
   /** E.164 WhatsApp number the booking belongs to */
   phone?: string;
-  status?: "CONFIRMED" | "CANCELLED";
+  /** PENDING = slot held while the guest pays online */
+  status?: "PENDING" | "CONFIRMED" | "CANCELLED";
   source?: "WEB" | "WHATSAPP" | "WALK_IN";
   /** cancelled < 3 hours before start (1-hour charge may apply) */
   lateCancellation?: boolean;

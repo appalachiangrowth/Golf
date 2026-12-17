@@ -319,3 +319,28 @@ export const Tag = (p: IconProps) => (
     <circle cx="8" cy="8" r="1.4" />
   </Base>
 );
+
+/** Bank card — payments */
+export const CreditCard = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="3" y="5.5" width="18" height="13" rx="2.2" />
+    <path d="M3 10h18M6.5 15h4" />
+  </Base>
+);
+export const Lock = (p: IconProps) => (
+  <Base {...p}>
+    <rect x="5" y="10.5" width="14" height="9.5" rx="2" />
+    <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" />
+  </Base>
+);
+export const Eye = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
+    <circle cx="12" cy="12" r="2.8" />
+  </Base>
+);
+export const EyeOff = (p: IconProps) => (
+  <Base {...p}>
+    <path d="M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.8 3.4M6.2 7.4A15.6 15.6 0 0 0 2.5 12S6 18.5 12 18.5a9.5 9.5 0 0 0 4.7-1.3M3.5 3.5l17 17" />
+  </Base>
+);

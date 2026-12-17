@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "@/components/ui/Modal";
 import Button from "@/components/ui/Button";
 import Photo from "@/components/ui/Photo";
-import { ArrowRight, Calendar, Check, ChevronLeft, ChevronRight, Clock, Gamepad, Golfer, Mail, MapPin, Phone, Tag, User, WhatsApp, X } from "@/components/ui/Icons";
+import { ArrowRight, Calendar, Check, ChevronLeft, ChevronRight, Clock, Gamepad, Golfer, Lock, Mail, MapPin, Phone, Tag, User, WhatsApp, X } from "@/components/ui/Icons";
 import { PHOTOS, ROOM_SIGN_PHOTOS } from "@/data/media";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
@@ -15,14 +15,16 @@ import {
   createBooking,
   errorMessage,
   fetchAvailability,
+  fetchPaymentConfig,
   fetchQuote,
   getSlotStatus,
   normalizePhone,
   saveSession,
   whatsappBookingUrl,
+  type PaymentConfig,
   type SlotStatus,
 } from "@/services/loungeStorage";
-import { cn, currency, formatDateLong, formatHour, fromDateKey, nextDays } from "@/lib/format";
+import { cn, currency, formatDateLong, formatHour, fromDateKey, hideAmounts, nextDays } from "@/lib/format";
 import type { BayId, Booking, PricingBreakdown } from "@/types/lounge";
 
 type Step = "select" | "review" | "done";
@@ -66,6 +68,24 @@ export default function BookingModal() {
   const [availabilityKey, setAvailabilityKey] = useState(0);
   // Authoritative price (member pricing for the entered WhatsApp number)
   const [quote, setQuote] = useState<(PricingBreakdown & { isMember: boolean }) | null>(null);
+
+  // Online payment (Admin → Payments). If it can't be read the booking still works: the API decides whether payment is needed.
+  const [payment, setPayment] = useState<PaymentConfig | null>(null);
+  useEffect(() => {
+    if (!bookingOpen) return;
+    const ctrl = new AbortController();
+    fetchPaymentConfig(ctrl.signal)
+      .then(setPayment)
+      .catch(() => undefined);
+    return () => ctrl.abort();
+  }, [bookingOpen]);
+
+  // Browser "back" from the payment page can restore this page mid-redirect
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => e.persisted && setSubmitting(false);
+    window.addEventListener("pageshow", onShow);
+    return () => window.removeEventListener("pageshow", onShow);
+  }, []);
 
   // Latest saved details, read when the modal opens (kept in refs so saving the
   // session after confirming doesn't re-trigger the reset below)
@@ -167,6 +187,8 @@ export default function BookingModal() {
   const plan = memberPricing ? sitePlan : undefined;
   const preview = calculatePrice(bay ?? { hourlyRate: 0, peakRate: null }, startHour ?? dayHours?.open ?? 10, duration, !!membership, clubRental, pricing);
   const price = quote ?? preview;
+  const payOnline = payment?.isEnabled === true && payment.provider === "stripe" && price.total > 0;
+  const manualInstructions = payment?.isEnabled ? payment.manualInstructions : null;
   const whatsappUrl = whatsappBookingUrl(content.contact.whatsappNumber);
 
   async function confirm() {
@@ -178,6 +200,12 @@ export default function BookingModal() {
     setError(null);
     setSubmitting(true);
     const result = await createBooking({ bayId, date, startHour, duration, guestName, clubRental, phone: normalizedPhone });
+    if (result.ok && result.checkoutUrl) {
+      // keep the button busy while the browser leaves for the payment page
+      saveSession({ name: guestName.trim() || result.booking.guestName, phone: normalizedPhone }, false);
+      window.location.assign(result.checkoutUrl);
+      return;
+    }
     setSubmitting(false);
     if (!result.ok) {
       setError(result.reason);
@@ -247,7 +275,7 @@ export default function BookingModal() {
           {price.clubRental > 0 && (
             <div className="flex items-center justify-between border-b border-line py-3">
               <dt className="text-body">Club rental</dt>
-              <dd className="text-ink tabular-nums">{currency(price.clubRental)}</dd>
+              <dd className="text-ink">$</dd>
             </div>
           )}
           {price.discount > 0 && (
@@ -491,9 +519,9 @@ export default function BookingModal() {
               <label className="flex cursor-pointer items-center justify-between gap-4 rounded-2xl border border-black/[0.07] bg-white px-4 py-3 shadow-sm transition hover:border-forest/40">
                 <span className="text-sm">
                   <span className="block font-semibold text-ink">
-                    Rent clubs <span className="font-normal text-mute">· +{currency(pricing.clubRentalFee)}</span>
+                    Rent clubs <span className="font-normal text-mute">· +$</span>
                   </span>
-                  <span className="text-xs text-mute">{clubRentalText}</span>
+                  <span className="text-xs text-mute">{hideAmounts(clubRentalText)}</span>
                 </span>
                 <input
                   type="checkbox"
@@ -578,6 +606,12 @@ export default function BookingModal() {
                 {content.games.extraTime && <p>{content.games.extraTime.replace(/\.$/, "")}.</p>}
                 <p className="mt-2 text-xs text-mute">{content.policies.cancellation}</p>
               </div>
+              {manualInstructions && (
+                <div className="rounded-2xl border border-forest/30 bg-tint/60 p-4 text-sm text-ink">
+                  <p className="font-semibold">How to pay</p>
+                  <p className="mt-1 whitespace-pre-line text-body">{manualInstructions}</p>
+                </div>
+              )}
               <button onClick={() => setStep("select")} className="inline-flex items-center gap-1.5 text-sm font-semibold text-forest hover:underline">
                 <ChevronLeft className="h-4 w-4" /> Back to room &amp; time
               </button>
@@ -590,8 +624,22 @@ export default function BookingModal() {
                 onClick={confirm}
                 className="press mt-4 inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-b from-forest to-[#0A4D0E] text-[18px] font-bold text-white shadow-[0_14px_28px_-14px_rgb(10_77_14/0.8)] outline-none hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
               >
-                {submitting ? "Confirming…" : "Confirm booking"} <Check className="h-5 w-5" strokeWidth={2.4} />
+                {payOnline ? (
+                  <>
+                    {submitting ? "Opening payment…" : `Pay ${currency(price.total)}`} <Lock className="h-5 w-5" strokeWidth={2.2} />
+                  </>
+                ) : (
+                  <>
+                    {submitting ? "Confirming…" : "Confirm booking"} <Check className="h-5 w-5" strokeWidth={2.4} />
+                  </>
+                )}
               </button>
+              {payOnline && (
+                <p className="mt-3 text-center text-xs leading-relaxed text-mute">
+                  You&apos;ll pay by card on Stripe&apos;s secure page. We hold your slot for 30 minutes.
+                  {payment?.mode === "test" && <b className="mt-1 block text-amber-800">Test mode: real cards won&apos;t work.</b>}
+                </p>
+              )}
             </div>
           </motion.div>
         )}
@@ -637,6 +685,12 @@ export default function BookingModal() {
                   <dd className="text-[17px] font-bold text-forest">{currency(receipt.total)}</dd>
                 </div>
               </dl>
+              {manualInstructions && (
+                <div className="border-t border-line px-5 py-4 text-sm">
+                  <p className="font-semibold text-ink">How to pay</p>
+                  <p className="mt-1 whitespace-pre-line text-body">{manualInstructions}</p>
+                </div>
+              )}
               {ci.hasAny && (
                 <div className="border-t border-line bg-mist/60 px-5 py-4 text-[13px] text-body">
                   <p className="text-[11px] tracking-[0.2em] text-mute uppercase">Questions or changes?</p>

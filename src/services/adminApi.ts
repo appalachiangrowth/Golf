@@ -30,7 +30,9 @@ export interface AdminBooking {
   discountAmount: number;
   totalAmount: number;
   membershipApplied: boolean;
-  status: "CONFIRMED" | "CANCELLED";
+  status: "PENDING" | "CONFIRMED" | "CANCELLED";
+  /** missing on API versions without online payments */
+  paymentStatus?: "UNPAID" | "PENDING" | "PAID";
   source: "WEB" | "WHATSAPP" | "WALK_IN";
   isLateCancellation: boolean;
   guestName: string;
@@ -119,6 +121,45 @@ export interface AdminUser {
   createdAt: string;
 }
 
+export type PaymentProviderId = "stripe" | "square" | "paypal" | "manual";
+export type PaymentMode = "test" | "live";
+
+/** Flags and masked previews only: the API never returns a saved secret. */
+export interface PaymentProviderView {
+  provider: PaymentProviderId;
+  mode: PaymentMode;
+  isEnabled: boolean;
+  currency: string;
+  publishableKey: string | null;
+  hasSecretKey: boolean;
+  secretKeyPreview: string | null;
+  hasWebhookSecret: boolean;
+  webhookSecretPreview: string | null;
+  extra: Record<string, { isSet: boolean; value: string | null } | undefined>;
+  credentialsReadable: boolean;
+  lastVerifiedAt: string | null;
+  updatedAt: string;
+  updatedBy: string | null;
+}
+
+export interface PaymentSettingsView {
+  encryptionReady: boolean;
+  webhookUrl: string;
+  activeProvider: PaymentProviderId | null;
+  providers: PaymentProviderView[];
+}
+
+/** Blank secrets keep the saved value. */
+export interface PaymentSettingsInput {
+  provider: PaymentProviderId;
+  mode: PaymentMode;
+  currency: string;
+  publishableKey: string;
+  secretKey: string;
+  webhookSecret: string;
+  extra: Record<string, string>;
+}
+
 const qs = (params: Record<string, string | undefined>) => {
   const p = Object.entries(params).filter(([, v]) => v);
   return p.length ? `?${p.map(([k, v]) => `${k}=${encodeURIComponent(v!)}`).join("&")}` : "";
@@ -162,6 +203,13 @@ export const adminApi = {
   system: () => authRequest<AdminSystem>("/admin/system"),
   testWhatsapp: (phone: string) => authRequest<{ sent: boolean }>("/admin/whatsapp/test", { method: "POST", json: { phone } }),
   runReminders: () => authRequest<{ sent: number }>("/admin/reminders/run", { method: "POST" }),
+
+  paymentSettings: () => authRequest<PaymentSettingsView>("/admin/payment-settings"),
+  savePayments: (input: PaymentSettingsInput) =>
+    authRequest<PaymentSettingsView & { check: { ok: boolean; message: string } | null }>("/admin/payment-settings", { method: "PUT", json: input }),
+  testPayments: (input: PaymentSettingsInput) => authRequest<{ ok: boolean; message: string }>("/admin/payment-settings/test", { method: "POST", json: input }),
+  enablePayments: (provider: PaymentProviderId, isEnabled: boolean) =>
+    authRequest<PaymentSettingsView>("/admin/payment-settings/enabled", { method: "PATCH", json: { provider, isEnabled } }),
 
   memberships: (status?: string) => authRequest<AdminMembership[]>(`/admin/memberships${qs({ membershipStatus: status })}`),
   activateMembership: (input: { name: string; phone: string; email: string }) =>

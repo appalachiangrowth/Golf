@@ -68,6 +68,18 @@ export class AppConfigService {
     return ['1', 'true', 'yes'].includes(this.str('TRUST_PROXY', 'false').toLowerCase());
   }
 
+  /* ---------------- Online payments ---------------- */
+
+  /** 32-byte key that encrypts the gateway credentials saved in Admin → Payments. */
+  get paymentEncryptionKey(): string {
+    return this.str('PAYMENT_ENCRYPTION_KEY');
+  }
+
+  /** Shown in Admin → Payments for the owner to paste into Stripe. */
+  get stripeWebhookUrl(): string {
+    return this.str('STRIPE_WEBHOOK_URL', 'https://salemgolfzone.com/api/webhooks/stripe');
+  }
+
   /* ---------------- WhatsApp Cloud API ---------------- */
 
   get whatsappToken(): string {

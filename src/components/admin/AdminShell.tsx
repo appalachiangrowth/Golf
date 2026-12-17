@@ -9,6 +9,7 @@ import {
   Check,
   ChevronLeft,
   ClipboardCheck,
+  CreditCard,
   Crown,
   ExternalLink,
   FileText,
@@ -98,6 +99,7 @@ const NAV: { group: string; items: NavItem[] }[] = [
   {
     group: "Settings",
     items: [
+      { href: "/admin/payments", label: "Payments", Icon: CreditCard },
       { href: "/admin/whatsapp", label: "WhatsApp & Settings", Icon: Settings },
       { href: "/admin/users", label: "Users & Roles", Icon: Users },
     ],

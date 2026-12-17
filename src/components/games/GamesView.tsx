@@ -9,17 +9,17 @@ import { Clock, Flag, Ticket } from "@/components/ui/Icons";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import { PHOTOS, ROOM_CARD_PHOTOS, type PhotoDef } from "@/data/media";
-import { currency } from "@/lib/format";
+import { hideAmounts } from "@/lib/format";
 
 const ROOM_PHOTOS: PhotoDef[] = ROOM_CARD_PHOTOS;
 
 export default function GamesView() {
   const { openBooking } = useLounge();
-  const { bays: BAYS, content, clubRentalText, pricing } = useSite();
+  const { bays: BAYS, content, clubRentalText } = useSite();
   const GAMES_COPY = content.games;
   const INFO = [
     { Icon: Clock, label: "Extra time", text: GAMES_COPY.extraTime },
-    { Icon: Flag, label: `Club rental · ${currency(pricing.clubRentalFee)}`, text: clubRentalText },
+    { Icon: Flag, label: "Club rental · $", text: hideAmounts(clubRentalText) },
     { Icon: Ticket, label: "Cancellation", text: content.policies.cancellation },
   ].filter((x) => x.text);
 

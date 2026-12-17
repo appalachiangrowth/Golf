@@ -73,11 +73,12 @@ export default function BookingsTab({ today, onChange }: { today: string; onChan
             <td className="px-4 py-3.5">
               <div className="flex flex-wrap gap-1">
                 <Badge value={b.status} />
+                {b.paymentStatus === "PAID" && <Badge value={b.status === "CANCELLED" ? "REFUND" : "PAID"} />}
                 {b.isLateCancellation && <Badge value="LATE" />}
               </div>
             </td>
             <td className="px-4 py-3.5 text-right whitespace-nowrap">
-              {b.status === "CONFIRMED" &&
+              {b.status !== "CANCELLED" &&
                 (confirm === b.bookingCode ? (
                   <span className="inline-flex gap-1">
                     <SmallButton onClick={() => setConfirm(null)}>Keep</SmallButton>

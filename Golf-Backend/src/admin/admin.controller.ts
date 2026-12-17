@@ -12,6 +12,7 @@ import { AppConfigService } from '../config/app-config.service';
 import { DATE_KEY_PATTERN, IsWhatsappPhone, Trim } from '../common/validators';
 import { LessonsService } from '../lessons/lessons.service';
 import { MembershipsService } from '../memberships/memberships.service';
+import { CheckoutService } from '../payments/checkout.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { RemindersService } from '../whatsapp/reminders.service';
@@ -118,6 +119,7 @@ export class AdminController {
   constructor(
     private readonly prisma: PrismaService,
     private readonly bookings: BookingsService,
+    private readonly checkout: CheckoutService,
     private readonly rooms: RoomsService,
     private readonly lessons: LessonsService,
     private readonly memberships: MembershipsService,
@@ -189,6 +191,7 @@ export class AdminController {
   @Patch('bookings/:code/cancel')
   @HttpCode(200)
   async cancelBooking(@Param('code') code: string) {
+    await this.checkout.settleByCode(code); // closes a checkout the guest still has open
     return this.bookings.serialize(await this.bookings.cancel(code, { asAdmin: true }));
   }
 

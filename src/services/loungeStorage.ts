@@ -167,7 +167,7 @@ interface ApiBooking {
   discountAmount: number;
   totalAmount: number;
   membershipApplied: boolean;
-  status: "CONFIRMED" | "CANCELLED";
+  status: "PENDING" | "CONFIRMED" | "CANCELLED";
   source: "WEB" | "WHATSAPP";
   isLateCancellation: boolean;
   guestName: string;
@@ -433,12 +433,13 @@ export interface CreateBookingInput {
 }
 
 export type CreateBookingResult =
-  | { ok: true; booking: Booking }
+  /** `checkoutUrl` is set when the guest must pay online to confirm the booking */
+  | { ok: true; booking: Booking; checkoutUrl: string | null }
   | { ok: false; reason: string; conflict: boolean };
 
 export async function createBooking(input: CreateBookingInput): Promise<CreateBookingResult> {
   try {
-    const data = await request<{ booking: ApiBooking }>("/bookings", {
+    const data = await request<{ booking: ApiBooking; checkoutUrl?: string | null }>("/bookings", {
       method: "POST",
       json: {
         roomId: toRoomRef(input.bayId),
@@ -451,8 +452,8 @@ export async function createBooking(input: CreateBookingInput): Promise<CreateBo
         ...(input.email?.trim() ? { email: input.email.trim() } : {}),
       },
     });
-    notifyChange();
-    return { ok: true, booking: mapBooking(data.booking) };
+    if (!data.checkoutUrl) notifyChange();
+    return { ok: true, booking: mapBooking(data.booking), checkoutUrl: data.checkoutUrl ?? null };
   } catch (err) {
     const conflict = err instanceof ApiError && err.status === 409;
     return {
@@ -472,6 +473,35 @@ export async function cancelBooking(id: string, phone: string): Promise<{ late: 
   notifyChange();
   return { late: data.lateCancellation, message: data.message };
 }
+
+/* ------------------------------------------------------------------ */
+/* Online payment                                                      */
+/* ------------------------------------------------------------------ */
+
+/** Public payment settings (no secrets). */
+export interface PaymentConfig {
+  isEnabled: boolean;
+  provider: "stripe" | "square" | "paypal" | "manual" | null;
+  mode: "test" | "live" | null;
+  publishableKey: string | null;
+  currency: string;
+  manualInstructions: string | null;
+}
+
+export interface PaymentReceipt {
+  state: "pending" | "paid" | "cancelled" | "refund_due";
+  bookingCode: string;
+  roomName: string;
+  bookingDate: string;
+  startHour: number;
+  durationHours: number;
+  totalAmount: number;
+}
+
+export const fetchPaymentConfig = (signal?: AbortSignal) => request<PaymentConfig>("/payments/config", { signal });
+export const fetchPaymentStatus = (ref: string) => request<PaymentReceipt>(`/payments/status/${encodeURIComponent(ref)}`);
+/** The guest left the payment page: closes it and frees the slot (unless it was already paid). */
+export const abandonPayment = (ref: string) => request<PaymentReceipt>("/payments/cancel", { method: "POST", json: { ref } });
 
 /* ------------------------------------------------------------------ */
 /* Membership                                                          */

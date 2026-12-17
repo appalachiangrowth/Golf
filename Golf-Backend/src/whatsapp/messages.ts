@@ -75,7 +75,7 @@ export function bookingTicket(s: SiteContentData, b: BookingWithRelations, headi
     `*Clubs:* ${b.clubRental ? `Rental (+${usd(s.pricing.clubRentalFee)})` : 'Bringing my own'}`,
   ];
   if (b.discountAmount > 0) lines.push(`*Member discount:* −${usd(b.discountAmount)}`);
-  lines.push(`*Total:* ${usd(b.totalAmount)}`, '', `_${s.policies.cancellation}_`, '', 'Show this message at the front desk. See you on the tee!');
+  lines.push(`*Total:* ${usd(b.totalAmount)}${b.paymentStatus === 'PAID' ? ' (paid online)' : ''}`, '', `_${s.policies.cancellation}_`, '', 'Show this message at the front desk. See you on the tee!');
   return withContact(s, lines).join('\n');
 }
 
@@ -89,7 +89,9 @@ export function cancellationReceipt(s: SiteContentData, b: BookingWithRelations)
     '',
     b.isLateCancellation
       ? `This cancellation was made less than 3 hours before your start time. ${s.policies.cancellation}`
-      : 'Your booking has been cancelled at no charge.',
+      : b.paymentStatus === 'PAID'
+        ? 'You paid for this booking online. Our team will contact you about your refund.'
+        : 'Your booking has been cancelled at no charge.',
     '',
     'Reply *Book* any time to reserve a new slot.',
   ]).join('\n');

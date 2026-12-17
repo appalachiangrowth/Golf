@@ -68,6 +68,9 @@ const BADGE: Record<string, string> = {
   CONFIRMED: "bg-forest/8 text-forest ring-forest/20",
   ACTIVE: "bg-forest/8 text-forest ring-forest/20",
   CANCELLED: "bg-mist text-mute ring-line",
+  PENDING: "bg-amber-50 text-amber-800 ring-amber-200",
+  PAID: "bg-forest text-white ring-forest",
+  REFUND: "bg-red-50 text-red-700 ring-red-200",
   EXPIRED: "bg-mist text-mute ring-line",
   NEW: "bg-tint text-forest-soft ring-forest/25",
   CONTACTED: "bg-forest/8 text-forest ring-forest/20",
@@ -79,7 +82,7 @@ const BADGE: Record<string, string> = {
   LATE: "bg-amber-50 text-amber-800 ring-amber-200",
 };
 
-const LABEL: Record<string, string> = { WALK_IN: "Walk-in", WHATSAPP: "WhatsApp", WEB: "Web", LATE: "Late cancel" };
+const LABEL: Record<string, string> = { WALK_IN: "Walk-in", WHATSAPP: "WhatsApp", WEB: "Web", LATE: "Late cancel", PENDING: "Awaiting payment", PAID: "Paid online", REFUND: "Paid: check refund" };
 
 export function Badge({ value }: { value: string }) {
   return (

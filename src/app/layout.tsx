@@ -9,6 +9,7 @@ import { fetchSiteData } from "@/services/content";
 import { businessContact, parseUsAddress, phoneE164 } from "@/lib/contact";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import PaymentReturn from "@/components/booking/PaymentReturn";
 import BookingModal from "@/components/booking/BookingModal";
 import MyBookingsDrawer from "@/components/booking/MyBookingsDrawer";
 
@@ -88,6 +89,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <Footer />
               <BookingModal />
               <MyBookingsDrawer />
+              <PaymentReturn />
             </LoungeProvider>
           </AuthProvider>
         </SiteProvider>

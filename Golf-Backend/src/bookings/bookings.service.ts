@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { BookingSource, Prisma, Room } from '@prisma/client';
+import { BookingSource, BookingStatus, PaymentProvider, Prisma, Room } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import {
   BOOKING_CODE_PREFIX,
@@ -36,6 +36,11 @@ export interface CreateBookingInput {
   notify?: boolean;
   /** Staff walk-in: the hour already in progress may still be booked. */
   allowCurrentHour?: boolean;
+  /**
+   * Online payment. With `holdUntil` the booking starts as PENDING and only holds
+   * its slot until then; a free booking (total 0) is confirmed straight away.
+   */
+  payment?: { provider: PaymentProvider; currency: string; holdUntil?: Date };
 }
 
 const INCLUDE = { room: true, user: true } as const;
@@ -73,10 +78,14 @@ export class BookingsService {
     }
   }
 
-  /** Every hour already taken in a room on a date (confirmed bookings only). */
+  /** Every hour already taken in a room on a date: confirmed bookings, plus slots held while a guest is paying. */
   async bookedHours(roomId: string, date: string, db: Prisma.TransactionClient | PrismaService = this.prisma): Promise<Set<number>> {
     const rows = await db.booking.findMany({
-      where: { roomId, bookingDate: date, status: 'CONFIRMED' },
+      where: {
+        roomId,
+        bookingDate: date,
+        OR: [{ status: 'CONFIRMED' }, { status: 'PENDING', paymentExpiresAt: { gt: new Date() } }],
+      },
       select: { startHour: true, durationHours: true },
     });
     const taken = new Set<number>();
@@ -238,6 +247,7 @@ export class BookingsService {
           isMember: !!membership,
         });
 
+        const hold = input.payment?.holdUntil && quote.totalAmount > 0 ? input.payment.holdUntil : null;
         const draft = await tx.booking.create({
           data: {
             bookingCode: `TMP-${randomUUID()}`,
@@ -252,6 +262,8 @@ export class BookingsService {
             totalAmount: quote.totalAmount,
             membershipApplied: quote.membershipApplied,
             source: input.source,
+            ...(input.payment ? { paymentProvider: input.payment.provider, paymentCurrency: input.payment.currency } : {}),
+            ...(hold ? { status: 'PENDING' as const, paymentStatus: 'PENDING' as const, paymentExpiresAt: hold } : {}),
           },
         });
         const booking = await tx.booking.update({
@@ -265,7 +277,8 @@ export class BookingsService {
     );
 
     this.logger.log(`Booking ${result.booking.bookingCode} · ${room.slug} ${input.date} ${input.startHour}:00 ×${input.durationHours}h · ${input.source}`);
-    if (input.notify !== false) {
+    // a PENDING booking gets its ticket once it is paid
+    if (input.notify !== false && result.booking.status === 'CONFIRMED') {
       this.notifications.background(this.notifications.bookingConfirmed(result.booking), `confirmation ${result.booking.bookingCode}`);
     }
     return result;
@@ -305,7 +318,7 @@ export class BookingsService {
       }),
     ]);
     const upcoming = bookings.filter((b) => b.status === 'CONFIRMED' && this.isUpcoming(b));
-    const past = bookings.filter((b) => !upcoming.includes(b)).reverse();
+    const past = bookings.filter((b) => b.status !== 'PENDING' && !upcoming.includes(b)).reverse();
     return {
       phone,
       user: { id: user.id, firstName: user.firstName, lastName: user.lastName, name: fullName(user), email: user.email },
@@ -377,7 +390,7 @@ export class BookingsService {
   /* Admin                                                               */
   /* ------------------------------------------------------------------ */
 
-  async listForDate(date: string, status?: 'CONFIRMED' | 'CANCELLED') {
+  async listForDate(date: string, status?: BookingStatus) {
     if (!isDateKey(date)) throw new BadRequestException('date must be YYYY-MM-DD');
     const rows = await this.prisma.booking.findMany({
       where: { bookingDate: date, ...(status ? { status } : {}) },
@@ -418,6 +431,9 @@ export class BookingsService {
       reminderSent: b.reminderSent,
       isLateCancellation: b.isLateCancellation,
       cancelledAt: b.cancelledAt,
+      paymentStatus: b.paymentStatus,
+      paymentProvider: b.paymentProvider,
+      paidAt: b.paidAt,
       startsAt: this.startsAt(b).toISOString(),
       guestName: fullName(b.user),
       phone: b.user.phone,
