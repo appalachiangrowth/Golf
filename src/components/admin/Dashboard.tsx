@@ -54,9 +54,9 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Bookings today" value={o ? o.bookingsToday : "—"} href="/admin/bookings" />
+        <Stat label="Bookings today" value={o ? o.bookingsToday : "—"} href="/admin/bookings/?when=today" />
         <Stat label="Revenue today" value={o ? currency(o.revenueToday) : "—"} />
-        <Stat label="Next 7 days" value={o ? o.bookingsNext7Days : "—"} sub="confirmed bookings" />
+        <Stat label="Next 7 days" value={o ? o.bookingsNext7Days : "—"} sub="confirmed bookings" href="/admin/bookings/?when=next7" />
         <Stat label="Active members" value={o ? o.activeMembers : "—"} href="/admin/memberships" />
         <Stat label="New lessons" value={o ? o.newLessonInquiries : "—"} sub="awaiting contact" href="/admin/lessons" />
         <Stat label="Rooms online" value={o ? `${o.roomsActive}/${o.roomsTotal}` : "—"} href="/admin/rooms" />

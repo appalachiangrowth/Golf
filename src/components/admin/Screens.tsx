@@ -1,6 +1,7 @@
 "use client";
 
 /** Admin pages that reuse the existing panels with shared context (today's date, overview refresh). */
+import { Suspense } from "react";
 import { useAdmin } from "./AdminShell";
 import BookingsTab from "./BookingsTab";
 import LessonsTab from "./LessonsTab";
@@ -10,7 +11,12 @@ import WalkInTab from "./WalkInTab";
 
 export function BookingsScreen() {
   const { today, refreshOverview } = useAdmin();
-  return <BookingsTab today={today} onChange={refreshOverview} />;
+  return (
+    // BookingsTab reads ?when=… from the address
+    <Suspense>
+      <BookingsTab today={today} onChange={refreshOverview} />
+    </Suspense>
+  );
 }
 
 export function WalkInScreen() {

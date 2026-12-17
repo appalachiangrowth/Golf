@@ -1,9 +1,10 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
-import { BookingStatus, LessonStatus, MembershipStatus, Role, User } from '@prisma/client';
+import { BookingSource, BookingStatus, LessonStatus, MembershipStatus, Role, User } from '@prisma/client';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
+import { IsBoolean, IsEmail, IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength } from 'class-validator';
 import { AdminAuthGuard, CurrentUser } from '../auth/auth.guards';
 import { AdminCreateUserDto, AdminUpdateUserDto } from '../auth/dto';
+import { PAYMENT_FILTERS, PaymentFilter } from '../bookings/booking-filters';
 import { BookingsService } from '../bookings/bookings.service';
 import { MAX_DURATION_HOURS, MIN_DURATION_HOURS } from '../common/business.constants';
 import { splitName } from '../common/phone.util';
@@ -23,15 +24,67 @@ class LessonStatusDto {
   status: LessonStatus;
 }
 
-class AdminListQuery {
+/** Blank values (`?status=`) count as "not set". */
+class AdminBookingsQuery {
+  /** Guest name, phone number or booking code */
+  @Trim()
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  search?: string;
+
+  @Trim()
   @IsOptional()
   @Matches(DATE_KEY_PATTERN, { message: 'date must be YYYY-MM-DD' })
   date?: string;
 
+  @Trim()
+  @IsOptional()
+  @Matches(DATE_KEY_PATTERN, { message: 'dateFrom must be YYYY-MM-DD' })
+  dateFrom?: string;
+
+  @Trim()
+  @IsOptional()
+  @Matches(DATE_KEY_PATTERN, { message: 'dateTo must be YYYY-MM-DD' })
+  dateTo?: string;
+
+  @Trim()
   @IsOptional()
   @IsEnum(BookingStatus)
   status?: BookingStatus;
 
+  @Trim()
+  @IsOptional()
+  @IsUUID()
+  roomId?: string;
+
+  @Trim()
+  @IsOptional()
+  @IsEnum(BookingSource)
+  source?: BookingSource;
+
+  @Trim()
+  @IsOptional()
+  @IsIn(PAYMENT_FILTERS)
+  paymentStatus?: PaymentFilter;
+
+  /** Send `page` to get { items, page, pages, summary } instead of a plain list */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100_000)
+  page?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  pageSize?: number;
+}
+
+class AdminListQuery {
   @IsOptional()
   @IsEnum(LessonStatus)
   lessonStatus?: LessonStatus;
@@ -160,10 +213,18 @@ export class AdminController {
 
   /* ---------------- Bookings ---------------- */
 
-  /** GET /api/admin/bookings?date=YYYY-MM-DD&status=CONFIRMED (defaults to today) */
+  /**
+   * GET /api/admin/bookings — search, date | dateFrom + dateTo, status, roomId, source, paymentStatus.
+   * With `page`: one page plus totals, across all dates unless a date is given.
+   * Without it: a plain list, for today unless another filter says otherwise.
+   */
   @Get('bookings')
-  bookingsForDate(@Query() q: AdminListQuery) {
-    return this.bookings.listForDate(q.date ?? this.bookings.today(), q.status);
+  listBookings(@Query() q: AdminBookingsQuery) {
+    const { page, pageSize, ...filters } = q;
+    if (page) return this.bookings.listPage(filters, page, pageSize ?? 50);
+    const { date, dateFrom, dateTo, search, roomId, source, paymentStatus } = filters;
+    const onlyToday = !(date || dateFrom || dateTo || search || roomId || source || paymentStatus);
+    return this.bookings.list(onlyToday ? { ...filters, date: this.bookings.today() } : filters);
   }
 
   /** POST /api/admin/bookings — walk-in (or phone) booking created by staff */

@@ -80,9 +80,10 @@ const BADGE: Record<string, string> = {
   WHATSAPP: "bg-[#25D366]/10 text-[#167a3d] ring-[#25D366]/30",
   WALK_IN: "bg-ink/5 text-ink ring-ink/15",
   LATE: "bg-amber-50 text-amber-800 ring-amber-200",
+  MANUAL: "bg-mist text-body ring-line",
 };
 
-const LABEL: Record<string, string> = { WALK_IN: "Walk-in", WHATSAPP: "WhatsApp", WEB: "Web", LATE: "Late cancel", PENDING: "Awaiting payment", PAID: "Paid online", REFUND: "Paid: check refund" };
+const LABEL: Record<string, string> = { WALK_IN: "Walk-in", WHATSAPP: "WhatsApp", WEB: "Web", LATE: "Late cancel", PENDING: "Awaiting payment", PAID: "Paid online", REFUND: "Paid: check refund", MANUAL: "Zelle / bank" };
 
 export function Badge({ value }: { value: string }) {
   return (
@@ -136,7 +137,19 @@ export function SmallButton({
   );
 }
 
-export function Table({ head, children, empty, loading }: { head: string[]; children: React.ReactNode; empty: boolean; loading: boolean }) {
+export function Table({
+  head,
+  children,
+  empty,
+  loading,
+  emptyText = "Nothing here yet.",
+}: {
+  head: string[];
+  children: React.ReactNode;
+  empty: boolean;
+  loading: boolean;
+  emptyText?: React.ReactNode;
+}) {
   return (
     <div className="mt-6 overflow-x-auto rounded-xl border border-line bg-paper">
       <table className="w-full min-w-[720px] text-left text-sm">
@@ -151,7 +164,7 @@ export function Table({ head, children, empty, loading }: { head: string[]; chil
         </thead>
         <tbody className={cn("divide-y divide-line transition-opacity", loading && "opacity-50")}>{children}</tbody>
       </table>
-      {empty && !loading && <p className="px-4 py-12 text-center text-sm text-mute">Nothing here yet.</p>}
+      {empty && !loading && <div className="px-4 py-12 text-center text-sm text-mute">{emptyText}</div>}
       {empty && loading && <p className="px-4 py-12 text-center text-sm text-mute">Loading…</p>}
     </div>
   );

@@ -95,7 +95,8 @@ Other commands: `npm test` (pricing unit tests), `npx prisma studio` (browse the
 **Admin Panel** (JWT required, and the user's role must be `ADMIN`; the role is re-read from the database on every request):
 
 - `GET /admin/overview`: today's bookings and revenue, the next 7 days, active members, new lesson requests, rooms online.
-- `GET /admin/bookings?date=&status=` · `POST /admin/bookings` (walk-in or staff booking; the phone is optional, and the hour in progress can still be booked) · `PATCH /admin/bookings/:code/cancel`
+- `GET /admin/bookings`. Optional filters: `search` (guest name, phone or booking code), `date` or `dateFrom`/`dateTo`, `status` (`PENDING`, `CONFIRMED`, `CANCELLED`), `roomId` (UUID), `source` (`WEB`, `WHATSAPP`, `WALK_IN`), `paymentStatus` (`PAID`, `PENDING`, `MANUAL`, `UNPAID`). With `page` (and `pageSize`, up to 100) it returns `{ items, page, pageSize, pages, summary: { total, confirmed, revenue } }`, and `summary` covers every match. Without `page` it returns a plain list (500 rows at most) for today, or for the filters given.
+- `POST /admin/bookings` (walk-in or staff booking; the phone is optional, and the hour in progress can still be booked) · `PATCH /admin/bookings/:code/cancel`
 - `GET /admin/rooms` · `PATCH /admin/rooms/:id { isActive }`: take a room offline or bring it back.
 - `GET /admin/memberships` · `POST /admin/memberships { name, phone, email }` · `PATCH /admin/memberships/:id/cancel`
 - `GET /admin/lessons?lessonStatus=` · `PATCH /admin/lessons/:id/status`

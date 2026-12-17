@@ -33,11 +33,31 @@ export interface AdminBooking {
   status: "PENDING" | "CONFIRMED" | "CANCELLED";
   /** missing on API versions without online payments */
   paymentStatus?: "UNPAID" | "PENDING" | "PAID";
+  paymentProvider?: PaymentProviderId | null;
   source: "WEB" | "WHATSAPP" | "WALK_IN";
   isLateCancellation: boolean;
   guestName: string;
   phone: string | null;
   createdAt: string;
+}
+
+export interface BookingFilters {
+  search?: string;
+  dateFrom?: string;
+  dateTo?: string;
+  status?: AdminBooking["status"] | "";
+  roomId?: string;
+  source?: AdminBooking["source"] | "";
+  paymentStatus?: "PAID" | "PENDING" | "MANUAL" | "UNPAID" | "";
+}
+
+export interface BookingPage {
+  items: AdminBooking[];
+  page: number;
+  pageSize: number;
+  pages: number;
+  /** every match, not just this page; revenue counts confirmed bookings only */
+  summary: { total: number; confirmed: number; revenue: number };
 }
 
 export interface AdminRoom {
@@ -169,6 +189,10 @@ export const adminApi = {
   overview: () => authRequest<AdminOverview>("/admin/overview"),
 
   bookings: (date: string, status?: string) => authRequest<AdminBooking[]>(`/admin/bookings${qs({ date, status })}`),
+  findBookings: ({ dateFrom, dateTo, ...rest }: BookingFilters, page: number) => {
+    const dates = dateFrom && dateFrom === dateTo ? { date: dateFrom } : { dateFrom, dateTo };
+    return authRequest<BookingPage>(`/admin/bookings${qs({ ...rest, ...dates, page: String(page) })}`);
+  },
   cancelBooking: (code: string) => authRequest<AdminBooking>(`/admin/bookings/${encodeURIComponent(code)}/cancel`, { method: "PATCH" }),
   walkIn: (input: {
     roomId: string;

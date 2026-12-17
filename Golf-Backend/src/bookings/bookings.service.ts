@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { BookingSource, BookingStatus, PaymentProvider, Prisma, Room } from '@prisma/client';
+import { BookingSource, PaymentProvider, Prisma, Room } from '@prisma/client';
 import { randomUUID } from 'crypto';
 import {
   BOOKING_CODE_PREFIX,
@@ -17,6 +17,7 @@ import { RoomsService } from '../rooms/rooms.service';
 import { UsersService } from '../users/users.service';
 import { NotificationsService } from '../whatsapp/notifications.service';
 import { SettingsService } from '../content/settings.service';
+import { BookingFilters, bookingWhere } from './booking-filters';
 
 export type SlotStatus = 'available' | 'booked' | 'past' | 'closing' | 'closed';
 
@@ -44,6 +45,9 @@ export interface CreateBookingInput {
 }
 
 const INCLUDE = { room: true, user: true } as const;
+
+/** Most rows the un-paged admin list returns */
+const LIST_LIMIT = 500;
 
 @Injectable()
 export class BookingsService {
@@ -390,14 +394,69 @@ export class BookingsService {
   /* Admin                                                               */
   /* ------------------------------------------------------------------ */
 
-  async listForDate(date: string, status?: BookingStatus) {
-    if (!isDateKey(date)) throw new BadRequestException('date must be YYYY-MM-DD');
-    const rows = await this.prisma.booking.findMany({
-      where: { bookingDate: date, ...(status ? { status } : {}) },
-      include: INCLUDE,
-      orderBy: [{ room: { sortOrder: 'asc' } }, { startHour: 'asc' }],
-    });
+  /** Filtered bookings as a plain list. */
+  async list(filters: BookingFilters) {
+    const rows = await this.sortedRows(filters, 0, LIST_LIMIT);
     return rows.map((b) => this.serialize(b));
+  }
+
+  /** One page of filtered bookings, with totals for every match (not just this page). */
+  async listPage(filters: BookingFilters, page: number, pageSize: number) {
+    const where = bookingWhere(filters);
+    const [total, confirmed] = await Promise.all([
+      this.prisma.booking.count({ where }),
+      this.prisma.booking.aggregate({ where: { AND: [where, { status: 'CONFIRMED' }] }, _count: true, _sum: { totalAmount: true } }),
+    ]);
+    const pages = Math.max(1, Math.ceil(total / pageSize));
+    const current = Math.min(page, pages); // the last page can disappear after a cancellation
+    const rows = await this.sortedRows(filters, (current - 1) * pageSize, pageSize);
+    return {
+      items: rows.map((b) => this.serialize(b)),
+      page: current,
+      pageSize,
+      pages,
+      summary: { total, confirmed: confirmed._count, revenue: confirmed._sum.totalAmount ?? 0 },
+    };
+  }
+
+  /**
+   * One day: by room, then time. Several days: today and later first (soonest at the
+   * top), then past days (most recent at the top).
+   */
+  private async sortedRows(filters: BookingFilters, skip: number, take: number): Promise<BookingWithRelations[]> {
+    const where = bookingWhere(filters);
+    if (filters.date) {
+      return this.prisma.booking.findMany({
+        where,
+        include: INCLUDE,
+        orderBy: [{ room: { sortOrder: 'asc' } }, { startHour: 'asc' }, { seq: 'asc' }],
+        skip,
+        take,
+      });
+    }
+    const today = this.today();
+    const upcoming: Prisma.BookingWhereInput = { AND: [where, { bookingDate: { gte: today } }] };
+    const past: Prisma.BookingWhereInput = { AND: [where, { bookingDate: { lt: today } }] };
+    const upcomingTotal = await this.prisma.booking.count({ where: upcoming });
+    const first =
+      skip < upcomingTotal
+        ? await this.prisma.booking.findMany({
+            where: upcoming,
+            include: INCLUDE,
+            orderBy: [{ bookingDate: 'asc' }, { startHour: 'asc' }, { seq: 'asc' }],
+            skip,
+            take,
+          })
+        : [];
+    if (first.length >= take) return first;
+    const rest = await this.prisma.booking.findMany({
+      where: past,
+      include: INCLUDE,
+      orderBy: [{ bookingDate: 'desc' }, { startHour: 'desc' }, { seq: 'desc' }],
+      skip: Math.max(0, skip - upcomingTotal),
+      take: take - first.length,
+    });
+    return [...first, ...rest];
   }
 
   /** Window [today, today + n] in the business time zone. */

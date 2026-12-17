@@ -146,6 +146,12 @@ export const ClipboardCheck = (p: IconProps) => (
     <path d="M9 3.5h6v3H9zM9 13l2 2 4-4" />
   </Base>
 );
+export const Search = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4-4" />
+  </Base>
+);
 export const Trash = (p: IconProps) => (
   <Base {...p}>
     <path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 13h9l1-13M9.5 7V4h5v3" />
