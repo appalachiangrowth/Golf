@@ -22,7 +22,7 @@ const prettyCapacity = (s: string) => s.replace(/(\d)\s*[-–]\s*(\d)/g, "$1 –
 /**
  * Home: compact split card — room picker on a clean white panel (left) and a
  * photo of the selected simulator bay behind a curved green edge (right).
- * Hover / tap a room to preview it; the chevron or "Book Room" opens booking with that room selected.
+ * Hover / tap a room to preview it; the chevron or "Book a Bay" opens booking with that room selected.
  */
 export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void }) {
   const reduce = useReducedMotion();
@@ -184,7 +184,7 @@ export default function BayShowcase({ onBook }: { onBook: (room: BayId) => void 
                   className="group inline-flex h-13 items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-emerald to-forest px-7 text-[15px] font-bold text-white shadow-[0_14px_30px_-12px_rgb(14_124_20/0.65)] transition-all duration-300 active:scale-[0.98] outline-none hover:-translate-y-0.5 hover:from-forest hover:to-forest-soft focus-visible:ring-2 focus-visible:ring-forest/40 focus-visible:ring-offset-2"
                 >
                   <Calendar className="h-[18px] w-[18px]" />
-                  Book Room
+                  Book a Bay
                   <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
                 </button>
                 <Link
