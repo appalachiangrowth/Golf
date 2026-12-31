@@ -95,7 +95,8 @@ export default function Footer() {
   const { brand, contact, hours } = content;
   const socials = Object.entries(contact.socials).filter(([k, url]) => !!url && SOCIAL[k]);
   const wa = contact.whatsappNumber?.replace(/\D/g, "");
-  const year = new Date().getFullYear();
+  // shows 2027 now, then moves forward by itself each new year
+  const year = Math.max(2027, new Date().getFullYear());
 
   const contactItems = [
     ci.phone && { Icon: Phone, label: "Phone", value: ci.phone, href: ci.phoneHref || undefined },
