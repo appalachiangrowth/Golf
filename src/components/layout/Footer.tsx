@@ -8,6 +8,7 @@ import BrandLogo from "@/components/ui/BrandLogo";
 import { useLounge } from "@/context/LoungeContext";
 import { useSite } from "@/context/SiteContext";
 import { groupHours } from "@/lib/hours";
+import { LEGAL_DOCS } from "@/data/legal";
 
 /* ------------------------------------------------------------------ */
 /* Social icons (simple 24×24 glyphs, drawn in currentColor)           */
@@ -243,6 +244,13 @@ export default function Footer() {
 
         {/* bottom bar */}
         <div className="border-t border-white/15 py-3.5">
+          <nav aria-label="Legal" className="mb-2.5 flex flex-wrap justify-center gap-x-5 gap-y-1.5 text-[13px]">
+            {LEGAL_DOCS.map((d) => (
+              <Link key={d.href} href={d.href} className="link-underline text-white/90 hover:text-white">
+                {d.title}
+              </Link>
+            ))}
+          </nav>
           <p className="text-center text-[12.5px] text-white/90">
             Copyright © {brand.name} {year} All Rights Reserved
           </p>
